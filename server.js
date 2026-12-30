@@ -53,7 +53,7 @@ app.post("/api/chat", async (req, res) => {
 
     // Add the current text prompt as a user turn. Gemini rejects requests
     // whose final conversation turn is from the model.
-    if (!(image && typeof image.data === "string" && /^image\\/(png|jpeg|webp|gif)$/.test(image.mimeType || ""))) {
+    if (!(image && typeof image.data === "string" && ["image/png", "image/jpeg", "image/webp", "image/gif"].includes(image.mimeType || ""))) {
       const prompt = String(req.body.prompt || "").trim().slice(0, 4000);
       if (prompt) contents.push({ role: "user", parts: [{ text: prompt }] });
     }
