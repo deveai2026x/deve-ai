@@ -111,3 +111,54 @@ document.getElementById("mobileHistoryBtn").addEventListener("click",()=>sidebar
 document.addEventListener("click",e=>{if(window.innerWidth<=760&&sidebar.classList.contains("open")&&!sidebar.contains(e.target)&&e.target.id!=="mobileHistoryBtn")sidebar.classList.remove("open");});
 
 if(!chats.length)makeChat();else renderAll();
+
+
+// Türkçe canlı konuşmayı yazıya dönüştürür; sesli yanıt üretmez.
+const micBtn=document.getElementById("micBtn");
+const micStatus=document.getElementById("micStatus");
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recognition=null;
+let listening=false;
+let manuallyStopped=false;
+let speechBaseText="";
+let interimText="";
+if(!SpeechRecognition){
+  micBtn.disabled=true;
+  micStatus.textContent="Bu tarayıcı sesli yazmayı desteklemiyor. Chrome veya Edge kullan.";
+}else{
+  recognition=new SpeechRecognition();
+  recognition.lang="tr-TR";
+  recognition.continuous=true;
+  recognition.interimResults=true;
+  recognition.maxAlternatives=1;
+  recognition.onstart=()=>{listening=true;micBtn.classList.add("listening");micBtn.setAttribute("aria-pressed","true");micBtn.querySelector("span").textContent="Dinlemeyi bitir";micStatus.textContent="Dinliyorum…";};
+  recognition.onresult=(event)=>{
+    interimText="";
+    let finalChunk="";
+    for(let i=event.resultIndex;i<event.results.length;i++){
+      const phrase=event.results[i][0].transcript;
+      if(event.results[i].isFinal) finalChunk+=phrase;
+      else interimText+=phrase;
+    }
+    if(finalChunk){speechBaseText=(speechBaseText+" "+finalChunk).trim();}
+    input.value=(speechBaseText+(interimText?" "+interimText:"")).trim();
+    input.dispatchEvent(new Event("input",{bubbles:true}));
+  };
+  recognition.onerror=(event)=>{
+    const messages={"not-allowed":"Mikrofon izni verilmedi. Tarayıcı ayarlarından mikrofon izni ver.","service-not-allowed":"Tarayıcı ses tanımaya izin vermiyor.","no-speech":"Ses algılanmadı. Yeniden konuşabilirsin.","audio-capture":"Mikrofon bulunamadı veya kullanılamıyor.","network":"Ses tanıma bağlantısında sorun oluştu."};
+    micStatus.textContent=messages[event.error]||("Ses tanıma hatası: "+event.error);
+  };
+  recognition.onend=()=>{
+    listening=false;interimText="";micBtn.classList.remove("listening");micBtn.setAttribute("aria-pressed","false");micBtn.querySelector("span").textContent="Konuşarak yaz";
+    if(!manuallyStopped&&micStatus.textContent==="Dinliyorum…")micStatus.textContent="Dinleme durdu. Yeniden başlatabilirsin.";
+  };
+}
+function stopSpeechInput(){
+  if(recognition&&listening){manuallyStopped=true;recognition.stop();}
+}
+micBtn.addEventListener("click",()=>{
+  if(!recognition)return;
+  if(listening){stopSpeechInput();micStatus.textContent="Dinleme durduruldu.";return;}
+  speechBaseText=input.value.trim();interimText="";manuallyStopped=false;
+  try{recognition.start();}catch(error){micStatus.textContent="Mikrofon başlatılamadı. Birkaç saniye sonra tekrar dene.";}
+});
