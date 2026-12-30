@@ -110,20 +110,4 @@ document.getElementById("newChatBtn").addEventListener("click",()=>{makeChat();s
 document.getElementById("mobileHistoryBtn").addEventListener("click",()=>sidebar.classList.toggle("open"));
 document.addEventListener("click",e=>{if(window.innerWidth<=760&&sidebar.classList.contains("open")&&!sidebar.contains(e.target)&&e.target.id!=="mobileHistoryBtn")sidebar.classList.remove("open");});
 
-document.getElementById("generateBtn").addEventListener("click",async()=>{
-  const prompt=input.value.trim();
-  if(!prompt){input.placeholder="Önce oluşturulacak görseli tarif et...";input.focus();return;}
-  if(sendBtn.disabled)return;
-  addMessage("🎨 Görsel oluştur: "+prompt,"user");input.value="";
-  sendBtn.disabled=true;
-  const waiting=document.createElement("div");waiting.className="msg bot";waiting.textContent="Görselin hazırlanıyor…";messagesEl.append(waiting);messagesEl.scrollTop=messagesEl.scrollHeight;
-  try{
-    const r=await fetch("/api/generate-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});
-    const data=await r.json();waiting.remove();
-    if(!r.ok)throw new Error(data.error||"Görsel oluşturulamadı.");
-    const stored=await compressImage(data.image,1000,.76);
-    addMessage(data.caption||"İstediğin görsel hazır!","assistant",stored);
-  }catch(e){waiting.remove();addMessage("Görsel üretme hatası: "+e.message,"error");}
-  finally{sendBtn.disabled=false;input.focus();}
-});
 if(!chats.length)makeChat();else renderAll();
