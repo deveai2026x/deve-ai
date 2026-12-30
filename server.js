@@ -6,48 +6,100 @@ import { fileURLToPath } from "url";
 dotenv.config();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
-app.use(express.json({ limit: "1mb" }));
+app.use(express.json({ limit: "15mb" }));
 app.use(express.static(path.join(__dirname, "public")));
+
+const API = "https://generativelanguage.googleapis.com/v1beta/models/";
+const SYSTEM = "Sen Deve AI adlı, samimi ve yardımcı bir Türkçe yapay zekâ asistansın. Kullanıcı Türkçe yazarsa Türkçe cevap ver. Açık, doğru ve güvenli cevaplar üret. Bilmediğin şeyi uydurma.";
+
+async function geminiRequest(model, body, apiKey) {
+  const response = await fetch(API + model + ":generateContent?key=" + encodeURIComponent(apiKey), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    const error = new Error(data?.error?.message || "Gemini servisine bağlanılamadı.");
+    error.status = response.status;
+    throw error;
+  }
+  return data;
+}
 
 app.post("/api/chat", async (req, res) => {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return res.status(500).json({ error: "API anahtarı bulunamadı. Render Environment ayarlarında GEMINI_API_KEY tanımla." });
+
     const messages = Array.isArray(req.body.messages) ? req.body.messages : [];
     const contents = messages.slice(-20).map(m => ({
       role: m.role === "assistant" ? "model" : "user",
       parts: [{ text: String(m.text || "").slice(0, 4000) }]
     })).filter(m => m.parts[0].text.trim());
 
-    // Önce yüksek hacimli Flash-Lite modelini dene; yoğunluk varsa 3.8 Flash'a geç.
+    const image = req.body.image;
+    if (image && typeof image.data === "string" && /^image\/(png|jpeg|webp|gif)$/.test(image.mimeType || "")) {
+      const base64 = image.data.replace(/^data:image\/[^;]+;base64,/, "");
+      if (base64.length > 10_000_000) return res.status(413).json({ error: "Görsel çok büyük. 7 MB'dan küçük bir görsel seç." });
+      contents.push({
+        role: "user",
+        parts: [
+          { text: String(req.body.prompt || "Bu görseli incele ve gördüklerini Türkçe anlat.") .slice(0, 4000) },
+          { inlineData: { mimeType: image.mimeType, data: base64 } }
+        ]
+      });
+    }
+
     const modelIds = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
-    let response;
     let data;
-    for (const modelId of modelIds) {
-      response = await fetch(
-        "https://generativelanguage.googleapis.com/v1beta/models/" + modelId + ":generateContent?key=" + encodeURIComponent(apiKey),
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            systemInstruction: { parts: [{ text: "Sen Deve AI adlı, samimi ve yardımcı bir Türkçe yapay zekâ asistansın. Kullanıcı Türkçe yazarsa Türkçe cevap ver. Açık, doğru ve güvenli cevaplar üret. Bilmediğin şeyi uydurma." }] },
-            contents,
-            generationConfig: { maxOutputTokens: 900 }
-          })
-        }
-      );
-      data = await response.json();
-      if (response.ok || ![429, 503].includes(response.status)) break;
+    let lastError;
+    for (const model of modelIds) {
+      try {
+        data = await geminiRequest(model, {
+          systemInstruction: { parts: [{ text: SYSTEM }] },
+          contents,
+          generationConfig: { maxOutputTokens: 1200 }
+        }, apiKey);
+        break;
+      } catch (error) {
+        lastError = error;
+        if (![429, 503, 404].includes(error.status)) throw error;
+      }
     }
-    if (!response.ok) {
-      const message = data?.error?.message || "Yapay zekâ servisine bağlanılamadı.";
-      return res.status(response.status).json({ error: message });
-    }
-    const answer = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
-    if (!answer) return res.status(502).json({ error: "Model boş cevap döndürdü. Tekrar dener misin?" });
-    res.json({ reply: answer });
+    if (!data) throw lastError || new Error("Model yanıt vermedi.");
+    const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
+    if (!reply) return res.status(502).json({ error: "Model boş cevap döndürdü. Tekrar dener misin?" });
+    res.json({ reply });
   } catch (err) {
-    res.status(500).json({ error: "Bağlantı hatası: " + (err.message || "Bilinmeyen hata") });
+    res.status(err.status || 500).json({ error: err.message || "Bilinmeyen bağlantı hatası." });
+  }
+});
+
+app.post("/api/generate-image", async (req, res) => {
+  try {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return res.status(500).json({ error: "GEMINI_API_KEY bulunamadı. Render ayarlarını kontrol et." });
+    const prompt = String(req.body.prompt || "").trim().slice(0, 2000);
+    if (!prompt) return res.status(400).json({ error: "Önce nasıl bir görsel istediğini yaz." });
+
+    const data = await geminiRequest("gemini-3.1-flash-image", {
+      contents: [{ role: "user", parts: [{ text: "Create an image based on this request. Return the image, with a brief Turkish caption if useful: " + prompt }] }],
+      generationConfig: { responseModalities: ["TEXT", "IMAGE"] }
+    }, apiKey);
+
+    const parts = data?.candidates?.[0]?.content?.parts || [];
+    const imagePart = parts.find(p => p.inlineData?.data);
+    if (!imagePart) {
+      const reason = parts.map(p => p.text || "").join(" ").trim();
+      return res.status(502).json({ error: reason || "Görsel oluşturulamadı. Biraz sonra tekrar dene." });
+    }
+    res.json({
+      image: "data:" + (imagePart.inlineData.mimeType || "image/png") + ";base64," + imagePart.inlineData.data,
+      caption: parts.map(p => p.text || "").join(" ").trim()
+    });
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message || "Görsel oluşturulurken hata oluştu." });
   }
 });
 
