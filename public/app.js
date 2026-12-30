@@ -25,7 +25,7 @@ function makeChat(){
   chats.unshift(chat);activeId=chat.id;saveChats();renderAll();input.focus();
 }
 function activeChat(){return chats.find(c=>c.id===activeId);}
-function titleFrom(text){return String(text||"Yeni sohbet").replace(/\s+/g," ").slice(0, thirty=34)||"Yeni sohbet";}
+function titleFrom(text){return String(text||"Yeni sohbet").replace(/\s+/g," ").slice(0,34)||"Yeni sohbet";}
 function renderList(){
   chatList.replaceChildren();
   chats.forEach(chat=>{
