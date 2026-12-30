@@ -8,9 +8,9 @@
   "theme_color": "#F6C643",
   "icons": [
     {
-      "src": "/camel-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/camel-icon.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
       "purpose": "any maskable"
     }
   ]
