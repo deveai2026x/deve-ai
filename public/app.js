@@ -3,25 +3,127 @@ const input=document.getElementById("chatInput");
 const messagesEl=document.getElementById("messages");
 const welcome=document.getElementById("welcome");
 const sendBtn=document.getElementById("sendBtn");
-const history=[];
-function addMessage(text,kind="bot"){
-  welcome.style.display="none";
-  const el=document.createElement("div");
-  el.className="msg "+kind; el.textContent=text;
-  messagesEl.appendChild(el); messagesEl.scrollTop=messagesEl.scrollHeight;
+const imageInput=document.getElementById("imageInput");
+const imagePreview=document.getElementById("imagePreview");
+const previewImg=document.getElementById("previewImg");
+const chatList=document.getElementById("chatList");
+const sidebar=document.getElementById("sidebar");
+const STORAGE_KEY="deve-ai-chats-v1";
+let selectedImage=null;
+let chats=loadChats();
+let activeId=chats[0]?.id||null;
+
+function loadChats(){
+  try{return JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");}catch{return [];}
 }
+function saveChats(){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(chats));}
+  catch{addNotice("Sohbet kaydedilemedi: tarayıcı depolama alanı dolu. Eski sohbetlerden bazılarını silebilirsin.","error");}
+}
+function makeChat(){
+  const chat={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),title:"Yeni sohbet",messages:[],updated:Date.now()};
+  chats.unshift(chat);activeId=chat.id;saveChats();renderAll();input.focus();
+}
+function activeChat(){return chats.find(c=>c.id===activeId);}
+function titleFrom(text){return String(text||"Yeni sohbet").replace(/\s+/g," ").slice(0, thirty=34)||"Yeni sohbet";}
+function renderList(){
+  chatList.replaceChildren();
+  chats.forEach(chat=>{
+    const row=document.createElement("div");row.className="chat-item";
+    const open=document.createElement("button");open.className="chat-open"+(chat.id===activeId?" active":"");open.textContent=chat.title||"Yeni sohbet";open.title=chat.title;
+    open.addEventListener("click",()=>{activeId=chat.id;renderAll();sidebar.classList.remove("open");});
+    const del=document.createElement("button");del.className="delete-chat";del.textContent="×";del.title="Sohbeti sil";
+    del.addEventListener("click",()=>{chats=chats.filter(c=>c.id!==chat.id);if(activeId===chat.id)activeId=chats[0]?.id||null;saveChats();renderAll();});
+    row.append(open,del);chatList.append(row);
+  });
+}
+function renderMessages(){
+  messagesEl.replaceChildren();
+  const chat=activeChat();
+  const list=chat?.messages||[];
+  welcome.style.display=list.length?"none":"block";
+  list.forEach(message=>drawMessage(message));
+  messagesEl.scrollTop=messagesEl.scrollHeight;
+}
+function drawMessage(message){
+  const el=document.createElement("div");el.className="msg "+(message.role==="user"?"user":message.role==="error"?"error":"bot");
+  if(message.text){const text=document.createElement("div");text.textContent=message.text;el.append(text);}
+  if(message.image){const img=document.createElement("img");img.className="msg-image";img.src=message.image;img.alt="Sohbetteki görsel";el.append(img);}
+  messagesEl.append(el);messagesEl.scrollTop=messagesEl.scrollHeight;
+}
+function addMessage(text,role="assistant",image=null){
+  const chat=activeChat()||createIfNeeded();
+  const message={role,text:String(text||""),...(image?{image}:{})};
+  chat.messages.push(message);chat.updated=Date.now();
+  if(chat.title==="Yeni sohbet"&&(text||image))chat.title=titleFrom(text||"Görsel sohbeti");
+  saveChats();renderList();welcome.style.display="none";drawMessage(message);
+}
+function createIfNeeded(){makeChat();return activeChat();}
+function addNotice(text,kind="error"){drawMessage({role:kind,text});}
+function renderAll(){renderList();renderMessages();}
+function compressImage(dataUrl,maxSide=1280,quality=.82){
+  return new Promise((resolve,reject)=>{
+    const img=new Image();img.onload=()=>{
+      const scale=Math.min(1,maxSide/Math.max(img.width,img.height));
+      const canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
+      canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
+      resolve(canvas.toDataURL("image/jpeg",quality));
+    };img.onerror=reject;img.src=dataUrl;
+  });
+}
+function readFile(file){
+  return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});
+}
+function showSelectedImage(data){
+  selectedImage=data;previewImg.src=data;imagePreview.hidden=false;
+}
+function clearSelectedImage(){selectedImage=null;imageInput.value="";imagePreview.hidden=true;previewImg.removeAttribute("src");}
+imageInput.addEventListener("change",async()=>{
+  const file=imageInput.files?.[0];if(!file)return;
+  if(!["image/png","image/jpeg","image/webp"].includes(file.type)){addNotice("PNG, JPG veya WEBP görsel seçebilirsin.");imageInput.value="";return;}
+  if(file.size>8*1024*1024){addNotice("Görsel en fazla 8 MB olabilir.");imageInput.value="";return;}
+  try{showSelectedImage(await compressImage(await readFile(file)));}catch{addNotice("Görsel okunamadı. Başka bir görsel dene.");}
+});
+document.getElementById("removeImageBtn").addEventListener("click",clearSelectedImage);
+
 async function send(text){
-  const value=String(text||"").trim(); if(!value||sendBtn.disabled)return;
-  addMessage(value,"user"); history.push({role:"user",text:value}); input.value="";
-  sendBtn.disabled=true; sendBtn.textContent="…";
-  const waiting=document.createElement("div"); waiting.className="msg bot"; waiting.textContent="Deve AI düşünüyor…"; messagesEl.appendChild(waiting);
+  const value=String(text||"").trim();
+  if((!value&&!selectedImage)||sendBtn.disabled)return;
+  const image=selectedImage;
+  addMessage(value||(image?"Bu görselde ne var?":""),"user",image);
+  clearSelectedImage();input.value="";sendBtn.disabled=true;sendBtn.textContent="…";
+  const waiting=document.createElement("div");waiting.className="msg bot";waiting.textContent="Deve AI düşünüyor…";messagesEl.append(waiting);messagesEl.scrollTop=messagesEl.scrollHeight;
   try{
-    const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history})});
-    const data=await r.json(); waiting.remove();
-    if(!r.ok) throw new Error(data.error||"Bir hata oluştu.");
-    addMessage(data.reply,"bot"); history.push({role:"assistant",text:data.reply});
+    const chat=activeChat();
+    const history=(chat?.messages||[]).filter(m=>m.role==="user"||m.role==="assistant").slice(0,-1).map(m=>({role:m.role,text:m.text}));
+    const body={messages:history,prompt:value||"Bu görselde ne var?","image":image?{mimeType:"image/jpeg",data:image}:undefined};
+    const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const data=await r.json();waiting.remove();
+    if(!r.ok)throw new Error(data.error||"Bir hata oluştu.");
+    addMessage(data.reply,"assistant");
   }catch(e){waiting.remove();addMessage("Hata: "+e.message,"error");}
   finally{sendBtn.disabled=false;sendBtn.textContent="➤";input.focus();}
 }
 form.addEventListener("submit",e=>{e.preventDefault();send(input.value);});
 document.querySelectorAll("[data-prompt]").forEach(b=>b.addEventListener("click",()=>send(b.dataset.prompt)));
+document.getElementById("newChatBtn").addEventListener("click",()=>{makeChat();sidebar.classList.remove("open");});
+document.getElementById("mobileHistoryBtn").addEventListener("click",()=>sidebar.classList.toggle("open"));
+document.addEventListener("click",e=>{if(window.innerWidth<=760&&sidebar.classList.contains("open")&&!sidebar.contains(e.target)&&e.target.id!=="mobileHistoryBtn")sidebar.classList.remove("open");});
+
+document.getElementById("generateBtn").addEventListener("click",async()=>{
+  const prompt=input.value.trim();
+  if(!prompt){input.placeholder="Önce oluşturulacak görseli tarif et...";input.focus();return;}
+  if(sendBtn.disabled)return;
+  addMessage("🎨 Görsel oluştur: "+prompt,"user");input.value="";
+  sendBtn.disabled=true;
+  const waiting=document.createElement("div");waiting.className="msg bot";waiting.textContent="Görselin hazırlanıyor…";messagesEl.append(waiting);messagesEl.scrollTop=messagesEl.scrollHeight;
+  try{
+    const r=await fetch("/api/generate-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});
+    const data=await r.json();waiting.remove();
+    if(!r.ok)throw new Error(data.error||"Görsel oluşturulamadı.");
+    const stored=await compressImage(data.image,1000,.76);
+    addMessage(data.caption||"İstediğin görsel hazır!","assistant",stored);
+  }catch(e){waiting.remove();addMessage("Görsel üretme hatası: "+e.message,"error");}
+  finally{sendBtn.disabled=false;input.focus();}
+});
+if(!chats.length)makeChat();else renderAll();
