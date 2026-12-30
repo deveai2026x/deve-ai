@@ -19,19 +19,26 @@ app.post("/api/chat", async (req, res) => {
       parts: [{ text: String(m.text || "").slice(0, 4000) }]
     })).filter(m => m.parts[0].text.trim());
 
-    const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=" + encodeURIComponent(apiKey),
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: "Sen Deve AI adlı, samimi ve yardımcı bir Türkçe yapay zekâ asistansın. Kullanıcı Türkçe yazarsa Türkçe cevap ver. Açık, doğru ve güvenli cevaplar üret. Bilmediğin şeyi uydurma." }] },
-          contents,
-          generationConfig: { temperature: 0.7, maxOutputTokens: 900 }
-        })
-      }
-    );
-    const data = await response.json();
+    // Önce yüksek hacimli Flash-Lite modelini dene; yoğunluk varsa 3.8 Flash'a geç.
+    const modelIds = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+    let response;
+    let data;
+    for (const modelId of modelIds) {
+      response = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/" + modelId + ":generateContent?key=" + encodeURIComponent(apiKey),
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: "Sen Deve AI adlı, samimi ve yardımcı bir Türkçe yapay zekâ asistansın. Kullanıcı Türkçe yazarsa Türkçe cevap ver. Açık, doğru ve güvenli cevaplar üret. Bilmediğin şeyi uydurma." }] },
+            contents,
+            generationConfig: { maxOutputTokens: 900 }
+          })
+        }
+      );
+      data = await response.json();
+      if (response.ok || ![429, 503].includes(response.status)) break;
+    }
     if (!response.ok) {
       const message = data?.error?.message || "Yapay zekâ servisine bağlanılamadı.";
       return res.status(response.status).json({ error: message });
