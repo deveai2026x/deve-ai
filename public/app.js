@@ -90,6 +90,9 @@ async function send(text){
   const value=String(text||"").trim();
   if((!value&&!selectedImage)||sendBtn.disabled)return;
   const image=selectedImage;
+  // Stop live speech and clear its accumulated transcript when a message is sent.
+  if(typeof recognition!=="undefined"&&recognition&&listening)stopSpeechInput();
+  speechBaseText="";interimText="";
   addMessage(value||(image?"Bu görselde ne var?":""),"user",image);
   clearSelectedImage();input.value="";sendBtn.disabled=true;sendBtn.textContent="…";
   const waiting=document.createElement("div");waiting.className="msg bot";waiting.textContent="Deve AI düşünüyor…";messagesEl.append(waiting);messagesEl.scrollTop=messagesEl.scrollHeight;
