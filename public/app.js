@@ -32,7 +32,7 @@ function saveChats(){
 }
 function makeChat(){
   const chat={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),title:"Yeni sohbet",messages:[],codingMode:false,updated:Date.now()};
-  chats.unshift(chat);activeId=chat.id;saveChats();renderAll();input.focus();
+  chats.unshift(chat);activeId=chat.id;codingMode=false;saveChats();renderAll();input.focus();
 }
 function activeChat(){return chats.find(c=>c.id===activeId);}
 function syncCodingModeUI(){
