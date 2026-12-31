@@ -95,6 +95,12 @@ test("rejects unsupported and malformed image payloads with client errors", () =
     image: { mimeType: "image/png", data: "not base64!" },
     model: "gemini-3.8-flash", env: {}
   }), error => error.status === 400);
+
+  assert.throws(() => buildChatRequest({
+    messages: [], prompt: "inspect",
+    image: { mimeType: "image/jpeg", data: "data:image/png;base64,aGVsbG8=" },
+    model: "gemini-3.8-flash", env: {}
+  }), error => error.status === 400);
 });
 
 test("keeps the newest valid history entries in their original order", () => {
