@@ -137,10 +137,11 @@ app.post("/api/chat", async (req, res) => {
           const { value, done } = await reader.read();
           if (done) break;
           buffer += decoder.decode(value, { stream: true });
-          let boundary;
-          while ((boundary = buffer.indexOf("\n\n")) !== -1) {
+          let separator;
+          while ((separator = buffer.match(/\r?\n\r?\n/)) !== null) {
+            const boundary = separator.index;
             const event = buffer.slice(0, boundary);
-            buffer = buffer.slice(boundary + 2);
+            buffer = buffer.slice(boundary + separator[0].length);
             const payload = event.split(/\r?\n/)
               .filter(line => line.startsWith("data:"))
               .map(line => line.slice(5).trim())
