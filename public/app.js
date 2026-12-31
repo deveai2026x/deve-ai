@@ -49,11 +49,23 @@ function drawMessage(message){
   const el=document.createElement("div");el.className="msg "+(message.role==="user"?"user":message.role==="error"?"error":"bot");
   if(message.text){const text=document.createElement("div");text.textContent=message.text;el.append(text);}
   if(message.image){const img=document.createElement("img");img.className="msg-image";img.src=message.image;img.alt="Sohbetteki görsel";el.append(img);}
+  if(Array.isArray(message.sources)&&message.sources.length){
+    const sourceBox=document.createElement("div");sourceBox.className="message-sources";
+    const heading=document.createElement("strong");heading.textContent="Kaynaklar";sourceBox.append(heading);
+    message.sources.forEach(source=>{
+      try{
+        const url=new URL(source.url);
+        if(!["https:","http:"].includes(url.protocol))return;
+        const link=document.createElement("a");link.href=url.href;link.target="_blank";link.rel="noopener noreferrer";link.textContent=source.title||url.hostname;sourceBox.append(link);
+      }catch{}
+    });
+    if(sourceBox.querySelector("a"))el.append(sourceBox);
+  }
   messagesEl.append(el);messagesEl.scrollTop=messagesEl.scrollHeight;
 }
-function addMessage(text,role="assistant",image=null){
+function addMessage(text,role="assistant",image=null,sources=[]){
   const chat=activeChat()||createIfNeeded();
-  const message={role,text:String(text||""),...(image?{image}:{})};
+  const message={role,text:String(text||""),...(image?{image}:{}),...(sources?.length?{sources}:{})};
   chat.messages.push(message);chat.updated=Date.now();
   if(chat.title==="Yeni sohbet"&&(text||image))chat.title=titleFrom(text||"Görsel sohbeti");
   saveChats();renderList();welcome.style.display="none";drawMessage(message);
@@ -103,7 +115,8 @@ async function send(text){
     const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
     const data=await r.json();waiting.remove();
     if(!r.ok)throw new Error(data.error||"Bir hata oluştu.");
-    addMessage(data.reply,"assistant");
+    addMessage(data.reply,"assistant",null,data.sources||[]);
+    if(data.searched)addNotice("Bu yanıt güncel internet kaynakları taranarak hazırlandı.","notice");
   }catch(e){waiting.remove();addMessage("Hata: "+e.message,"error");}
   finally{sendBtn.disabled=false;sendBtn.textContent="➤";input.focus();}
 }
