@@ -113,3 +113,15 @@ test("keeps the newest valid history entries in their original order", () => {
   assert.equal(result[0].parts[0].text, "2");
   assert.equal(result[7].parts[0].text, "9");
 });
+
+test("keeps Deve AI identity and coding-mode safety instructions", () => {
+  const chat = buildChatRequest({
+    messages: [], prompt: "Selam", model: "gemini-3.8-flash", env: {}
+  });
+  const coding = buildChatRequest({
+    messages: [], prompt: "Write code", codingMode: true, model: "gemini-3.8-flash", env: {}
+  });
+  assert.match(chat.systemInstruction.parts[0].text, /Deve AI/);
+  assert.match(chat.systemInstruction.parts[0].text, /güncel araştırma yaptığını iddia etme/);
+  assert.match(coding.systemInstruction.parts[0].text, /test edilmediğini gizleme/);
+});
