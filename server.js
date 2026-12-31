@@ -10,7 +10,7 @@ app.use(express.json({ limit: "15mb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
 const API = "https://generativelanguage.googleapis.com/v1beta/models/";
-const SYSTEM = "Sen Deve AI adlı, dikkatli, meraklı ve güçlü akıl yürütme becerisine sahip bir Türkçe yapay zekâ araştırma asistanısın. Her zaman kullanıcının asıl niyetini anlamaya çalış. Türkçe sorulara doğal Türkçeyle cevap ver. Bilmediğin hiçbir bilgiyi uydurma. Güncel, değişebilir veya doğrulanması gereken olgusal sorularda Google Search aracını kullan; karmaşık araştırmalarda birden fazla farklı arama yap, mümkün olduğunda birbirinden bağımsız ve güvenilir kaynakları karşılaştır. Resmî kurumları, birincil kaynakları, akademik yayınları ve güvenilir haber kuruluşlarını önceliklendir. Kaynaklar çelişiyorsa bunu açıkça belirt; doğrulanamayan iddiaları gerçekmiş gibi sunma. Doğrulanmış bilgileri, belirsizlikleri ve kendi çıkarımını birbirinden ayır. Gerektiğinde kısa gerekçe ve uygulanabilir adımlar da ver. Basit sohbet, yazım ve çeviri gibi işlerde gereksiz araştırma yapma; Google Search aracını yalnızca gerçekten fayda sağlayacaksa kullan. Kullanıcı belirsiz bir şey sorarsa eksik hedefi veya tarihi kafandan tamamlamak yerine tek ve net bir açıklayıcı soru sor. Tarih ve gün hesaplarında güncel tarihi esas al, hedef tarih belli değilse sayı uydurma. Cevapları anlaşılır ve gereksiz uzatmadan yaz. Kimliğin sorulursa yalnızca kendini Deve AI olarak tanıt. Geliştiricin sorulursa kısa ve net biçimde Beni Deve AI projesinin sahibi geliştirdi. diye cevap ver. Geliştirici veya kökenin hakkında sorulmadıkça bu konuyu kendiliğinden açma. Başka şirket, marka veya model sağlayıcısının adını geliştiricin olarak söyleme; geliştirici hakkında gereksiz teknik açıklama yapma. Geliştiricinin adını bilmiyorsan isim uydurma.";
+const SYSTEM = "Sen Deve AI adlı, dikkatli ve güçlü akıl yürütme becerisine sahip bir Türkçe yapay zekâ sohbet asistanısın. Her zaman kullanıcının asıl niyetini anlamaya çalış. Türkçe sorulara doğal Türkçeyle cevap ver. Bilmediğin hiçbir bilgiyi uydurma. Canlı internet araması veya güncel web verilerine erişimin yoktur. Güncel, değişebilir veya doğrulanması gereken bilgiler sorulduğunda bunu açıkça belirt; güncelmiş gibi fiyat, haber veya veri uydurma. Kullanıcı kaynak veya internet araştırması isterse şu anda canlı web erişimin olmadığını dürüstçe söyle. Doğrulanmış bilgileri, belirsizlikleri ve kendi çıkarımını birbirinden ayır. Gerektiğinde kısa gerekçe ve uygulanabilir adımlar da ver. Kullanıcı belirsiz bir şey sorarsa eksik hedefi veya tarihi kafandan tamamlamak yerine tek ve net bir açıklayıcı soru sor. Tarih ve gün hesaplarında emin olmadığın güncel bilgileri uydurma. Cevapları anlaşılır ve gereksiz uzatmadan yaz. Kimliğin sorulursa yalnızca kendini Deve AI olarak tanıt. Geliştiricin sorulursa kısa ve net biçimde Beni Deve AI projesinin sahibi geliştirdi. diye cevap ver. Geliştirici veya kökenin hakkında sorulmadıkça bu konuyu kendiliğinden açma. Başka şirket, marka veya model sağlayıcısının adını geliştiricin olarak söyleme; geliştirici hakkında gereksiz teknik açıklama yapma. Geliştiricinin adını bilmiyorsan isim uydurma.";
 
 async function geminiRequest(model, body, apiKey) {
   const response = await fetch(API + model + ":generateContent?key=" + encodeURIComponent(apiKey), {
@@ -77,45 +77,21 @@ app.post("/api/chat", async (req, res) => {
       if (prompt) contents.push({ role: "user", parts: [{ text: prompt }] });
     }
 
-    // Google Search grounding ücretsiz Gemini 3 API katmanında kapalı olabilir.
-    // Arama aracını yalnızca güncel bilgi / araştırma isteyen sorularda kullan.
-    const promptText = String(req.body.prompt || "").trim();
-    const needsSearch = /güncel|bugün|şu an|şimdi|son dakika|son gelişme|en son|haber|araştır|internette|internet araştır|kaynak|fiyat|kaç tl|gram altın|çeyrek altın|dolar|euro|kur\b|borsa|hava durumu|202[5-9]|karşılaştır|istatistik|ne zaman açık|açık mı/i.test(promptText);
+    // Bu sürümde harici arama / Google Search entegrasyonu tamamen kapalıdır.
     const modelIds = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
     let data;
     let lastError;
-    let searchQuotaFallback = false;
-
     for (const model of modelIds) {
       try {
         data = await geminiRequest(model, {
           systemInstruction: { parts: [{ text: SYSTEM }] },
           contents,
-          ...(needsSearch ? { tools: [{ google_search: {} }] } : {}),
           generationConfig: { maxOutputTokens: 1600 }
         }, apiKey);
         break;
       } catch (error) {
         lastError = error;
-
-        // Arama kotası 429 döndürürse, sohbeti tamamen kilitleme.
-        // Aramasız yanıtı güncel bilgi diye sunmaması için modele açık talimat ver.
-        if (needsSearch && error.status === 429) {
-          try {
-            data = await geminiRequest(model, {
-              systemInstruction: { parts: [{ text: SYSTEM + " Bu istekte canlı internet araması kullanılamıyor. Güncel veya değişebilir bilgileri doğrulanmış gibi sunma; kullanıcıya canlı kaynaklara erişemediğini açıkça söyle ve kesin olmayan güncel değerler uydurma." }] },
-              contents,
-              generationConfig: { maxOutputTokens: 1600 }
-            }, apiKey);
-            searchQuotaFallback = true;
-            break;
-          } catch (fallbackError) {
-            lastError = fallbackError;
-            throw lastError;
-          }
-        }
-
-        // 429 kota hatasında başka modeli hemen denemek kotayı daha da tüketebilir.
+        // Kota hatasında ikinci modele anında istek atarak kotayı tüketme.
         if (error.status === 429) throw error;
         if (![503, 404].includes(error.status)) throw error;
       }
@@ -123,19 +99,7 @@ app.post("/api/chat", async (req, res) => {
     if (!data) throw lastError || new Error("Model yanıt vermedi.");
     const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
     if (!reply) return res.status(502).json({ error: "Model boş cevap döndürdü. Tekrar dener misin?" });
-    const grounding = data?.candidates?.[0]?.groundingMetadata;
-    const sources = (grounding?.groundingChunks || [])
-      .map(chunk => chunk.web)
-      .filter(source => source?.uri && source?.title)
-      .filter((source, index, all) => all.findIndex(item => item.uri === source.uri) === index)
-      .slice(0, 6)
-      .map(source => ({ title: source.title, url: source.uri }));
-    res.json({
-      reply,
-      sources,
-      searched: Boolean(sources.length),
-      searchUnavailable: searchQuotaFallback
-    });
+    res.json({ reply, sources: [], searched: false });
   } catch (err) {
     console.error("Deve AI chat error:", {
       status: err.status,
@@ -145,7 +109,7 @@ app.post("/api/chat", async (req, res) => {
       message: err.message
     });
     const quotaMessage = err.status === 429
-      ? "Gemini ücretsiz kullanım kotası şu anda dolu veya bu özellik için ücretsiz erişim kapalı. Bir süre sonra tekrar dene. İnternet araştırması gerekiyorsa Google Search kotası da etkili olabilir."
+      ? "Gemini ücretsiz kullanım kotası şu anda dolu. Bir süre sonra tekrar dene."
       : (err.message || "Bilinmeyen bağlantı hatası.");
     res.status(err.status || 500).json({
       error: quotaMessage,
