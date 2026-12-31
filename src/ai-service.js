@@ -56,7 +56,13 @@ export function buildChatRequest({
       error.status = 415;
       throw error;
     }
-    const base64 = image.data.replace(/^data:image\/(png|jpeg|webp);base64,/, "");
+    const dataUrl = image.data.match(/^data:(image\/(?:png|jpeg|webp));base64,(.*)$/);
+    if (dataUrl && dataUrl[1] !== image.mimeType) {
+      const error = new Error("Görsel biçimi ile görsel verisi eşleşmiyor. Lütfen görseli yeniden seç.");
+      error.status = 400;
+      throw error;
+    }
+    const base64 = dataUrl ? dataUrl[2] : image.data;
     if (!base64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64) || base64.length % 4 !== 0) {
       const error = new Error("Görsel verisi geçersiz. Lütfen görseli yeniden seç.");
       error.status = 400;
