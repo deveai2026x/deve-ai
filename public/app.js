@@ -53,7 +53,7 @@ function renderList(){
     const open=document.createElement("button");open.className="chat-open"+(chat.id===activeId?" active":"");open.textContent=chat.title||"Yeni sohbet";open.title=chat.title;
     open.addEventListener("click",()=>{activeId=chat.id;codingMode=chat.codingMode===true;renderAll();sidebar.classList.remove("open");});
     const del=document.createElement("button");del.className="delete-chat";del.textContent="×";del.title="Sohbeti sil";
-    del.addEventListener("click",()=>{chats=chats.filter(c=>c.id!==chat.id);if(activeId===chat.id)activeId=chats[0]?.id||null;saveChats();renderAll();});
+    del.addEventListener("click",()=>{chats=chats.filter(c=>c.id!==chat.id);if(activeId===chat.id){activeId=chats[0]?.id||null;codingMode=activeChat()?.codingMode===true;}saveChats();if(!chats.length)makeChat();else renderAll();});
     row.append(open,del);chatList.append(row);
   });
 }
