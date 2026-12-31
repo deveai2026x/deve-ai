@@ -24,7 +24,20 @@
   <div class="brand"><img class="logo" src="/camel-icon-v2.webp" alt="Deve AI logosu"><div><h1>Deve AI</h1><p>v0.4 · Görsel destekli yapay zekâ</p></div></div>
   <div class="header-actions"><button id="mobileHistoryBtn" class="icon-btn" title="Sohbet geçmişi">☰</button><span class="status">● Çevrimiçi hazır</span></div>
 </header>
-<section id="welcome"><img class="camel" src="/camel-icon-v2.webp" alt="Deve AI piksel deve logosu"><h2>Selam, ben Deve AI!</h2><p>Seninle sohbet edebilir ve gönderdiğin görselleri inceleyebilirim.</p><div class="examples"><button data-prompt="Kendini tanıtır mısın?">Kendini tanıt</button><button data-prompt="Bana uzay hakkında ilginç bir bilgi ver.">İlginç bilgi</button><button data-prompt="Bana kısa bir fıkra anlat.">Fıkra anlat</button></div></section>
+<section id="welcome"><img class="camel" src="/camel-icon-v2.webp" alt="Deve AI piksel deve logosu"><h2>Selam, ben Deve AI!</h2><p>Seninle sohbet edebilir ve gönderdiğin görselleri inceleyebilirim.</p>
+<div class="voice-preview" aria-label="Örnek ses önizlemesi">
+  <div class="voice-preview-copy">
+    <span class="voice-kicker">SES ÖNİZLEMESİ</span>
+    <b>Deve AI sesi · Male 01</b>
+    <small>Derin ve sıcak Türkçe ses örneği</small>
+  </div>
+  <audio controls preload="none">
+    <source src="https://huggingface.co/erkamk/yazgi-tts-1/resolve/main/samples/male-01-dates.wav" type="audio/wav">
+    Tarayıcın ses oynatmayı desteklemiyor.
+  </audio>
+  <small class="voice-credit">Örnek ses: Yazgı TTS-1 · male-01. <a href="https://huggingface.co/erkamk/yazgi-tts-1/blob/main/samples/male-01-dates.wav" target="_blank" rel="noopener noreferrer">Ses kaynağı</a> · <a href="https://huggingface.co/erkamk/yazgi-tts-1" target="_blank" rel="noopener noreferrer">Apache-2.0 model lisansı</a></small>
+</div>
+<div class="examples"><button data-prompt="Kendini tanıtır mısın?">Kendini tanıt</button><button data-prompt="Bana uzay hakkında ilginç bir bilgi ver.">İlginç bilgi</button><button data-prompt="Bana kısa bir fıkra anlat.">Fıkra anlat</button></div></section>
 <section id="messages" aria-live="polite"></section>
 <div id="imagePreview" class="image-preview" hidden><img id="previewImg" alt="Yüklenecek görsel"><div><b>Görsel hazır</b><button id="removeImageBtn" type="button">Kaldır ✕</button></div></div>
 <form id="chatForm">
