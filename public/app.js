@@ -7,6 +7,18 @@ const imageInput=document.getElementById("imageInput");
 const imagePreview=document.getElementById("imagePreview");
 const previewImg=document.getElementById("previewImg");
 let selectedImage=null;
+let codingMode=false;
+const codingModeBtn=document.getElementById("codingModeBtn");
+if(codingModeBtn){
+  codingModeBtn.addEventListener("click",()=>{
+    codingMode=!codingMode;
+    codingModeBtn.classList.toggle("active",codingMode);
+    codingModeBtn.setAttribute("aria-pressed",String(codingMode));
+    codingModeBtn.querySelector("span").textContent=codingMode?"Kodlama açık":"Kodlama modu";
+    const status=document.getElementById("codingModeStatus");
+    if(status)status.textContent=codingMode?"Kodlama modu etkin":" ";
+  });
+}
 const chatList=document.getElementById("chatList");
 const sidebar=document.getElementById("sidebar");
 const STORAGE_KEY="deve-ai-chats-v1";
@@ -108,7 +120,7 @@ async function send(text){
   try{
     const chat=activeChat();
     const history=(chat?.messages||[]).filter(m=>m.role==="user"||m.role==="assistant").slice(0,-1).map(m=>({role:m.role,text:m.text}));
-    const body={messages:history,prompt:value||"Bu görselde ne var?",image:image?{mimeType:"image/jpeg",data:image}:undefined};
+    const body={messages:history,prompt:value||"Bu görselde ne var?",image:image?{mimeType:"image/jpeg",data:image}:undefined,codingMode};
     const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
     const data=await r.json();waiting.remove();
     if(!r.ok)throw new Error(data.error||"Bir hata oluştu.");
