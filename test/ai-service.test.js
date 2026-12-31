@@ -65,7 +65,45 @@ test("uses stronger reasoning and larger output budget for coding mode", () => {
 test("rejects oversized images and only accepts supported image types", () => {
   assert.throws(() => buildChatRequest({
     messages: [], prompt: "inspect",
-    image: { mimeType: "image/png", data: "x".repeat(10_000_001) },
+    image: { mimeType: "image/png", data: "x".repeat(10_000_004) },
     model: "gemini-3.8-flash", env: {}
   }), error => error.status === 413);
+});
+
+test("accepts a valid compressed browser image payload", () => {
+  const request = buildChatRequest({
+    messages: [],
+    prompt: "What is in this picture?",
+    image: { mimeType: "image/jpeg", data: "data:image/jpeg;base64,aGVsbG8=" },
+    model: "gemini-3.8-flash",
+    env: {}
+  });
+  const parts = request.contents[0].parts;
+  assert.equal(parts[0].text, "What is in this picture?");
+  assert.deepEqual(parts[1].inlineData, { mimeType: "image/jpeg", data: "aGVsbG8=" });
+});
+
+test("rejects unsupported and malformed image payloads with client errors", () => {
+  assert.throws(() => buildChatRequest({
+    messages: [], prompt: "inspect",
+    image: { mimeType: "image/gif", data: "R0lGODlh" },
+    model: "gemini-3.8-flash", env: {}
+  }), error => error.status === 415);
+
+  assert.throws(() => buildChatRequest({
+    messages: [], prompt: "inspect",
+    image: { mimeType: "image/png", data: "not base64!" },
+    model: "gemini-3.8-flash", env: {}
+  }), error => error.status === 400);
+});
+
+test("keeps the newest valid history entries in their original order", () => {
+  const messages = Array.from({ length: 10 }, (_, i) => ({
+    role: i % 2 ? "assistant" : "user",
+    text: String(i)
+  }));
+  const result = normalizeHistory(messages);
+  assert.equal(result.length, 8);
+  assert.equal(result[0].parts[0].text, "2");
+  assert.equal(result[7].parts[0].text, "9");
 });
