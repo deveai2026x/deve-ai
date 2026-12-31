@@ -49,11 +49,19 @@ export function buildChatRequest({
   env = process.env
 }) {
   const contents = normalizeHistory(messages);
-  const validImage = image
-    && typeof image.data === "string"
-    && /^image\/(png|jpeg|webp)$/.test(image.mimeType || "");
-  if (validImage) {
-    const base64 = image.data.replace(/^data:image\/[^;]+;base64,/, "");
+  if (image) {
+    const allowedMimeTypes = new Set(["image/png", "image/jpeg", "image/webp"]);
+    if (!allowedMimeTypes.has(image.mimeType) || typeof image.data !== "string") {
+      const error = new Error("Desteklenmeyen görsel biçimi. PNG, JPG veya WEBP kullan.");
+      error.status = 415;
+      throw error;
+    }
+    const base64 = image.data.replace(/^data:image\/(png|jpeg|webp);base64,/, "");
+    if (!base64 || !/^[A-Za-z0-9+/]+={0,2}$/.test(base64) || base64.length % 4 !== 0) {
+      const error = new Error("Görsel verisi geçersiz. Lütfen görseli yeniden seç.");
+      error.status = 400;
+      throw error;
+    }
     if (base64.length > 10_000_000) {
       const error = new Error("Görsel çok büyük. 7 MB'dan küçük bir görsel seç.");
       error.status = 413;
