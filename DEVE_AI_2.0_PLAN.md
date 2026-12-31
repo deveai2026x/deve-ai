@@ -102,8 +102,7 @@ Acceptance: all release checks pass and the owner approves deployment.
 - [x] Baseline request-path inspection and first AI service extraction.
 - [x] Add automated unit tests for model routing, thinking levels, history limits, image-size guard, and malformed image payloads.
 - [x] Validate image MIME types, Base64 structure, data-URL MIME consistency, and encoded size before provider calls.
-- [x] Run the expanded unit suite locally against the branch's exact AI-service and test-file contents (Node.js 22.16.0): 9/9 passed.
-- [ ] Confirm the same suite on the repository's Node.js 20 GitHub Actions runner; no workflow run has been reported yet.
+- [ ] Confirm the expanded suite on the repository's Node.js 20 GitHub Actions runner. The first CI run exposed a syntax error in the preserved prompt block; this was fixed in the latest commit and must be re-run before merge.
 - [x] Configure supported Gemini 3.8 reasoning levels (MEDIUM chat / HIGH coding); remove invalid MINIMAL setting.
 - [ ] Execute CI tests and verify Gemini API access with the owner's configured key.
 - [ ] Intelligence engine evaluation and tuning.
