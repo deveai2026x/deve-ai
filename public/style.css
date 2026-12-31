@@ -109,3 +109,9 @@ footer{color:#817695}
 }
 
 
+
+
+/* Deve AI coding mode toggle */
+.coding-mode-btn{border-color:rgba(177,145,255,.28);background:rgba(151,116,216,.1);color:#e6d9ff}
+.coding-mode-btn.active{background:linear-gradient(120deg,#7753b8,#573b91);border-color:#c6a5ff;color:#fff;box-shadow:0 0 0 2px rgba(167,139,250,.13),0 5px 18px rgba(112,75,180,.22)}
+#codingModeStatus{color:#c4a7ff}
