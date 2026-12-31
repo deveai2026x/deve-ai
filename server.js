@@ -33,10 +33,26 @@ app.post("/api/chat", async (req, res) => {
     if (!apiKey) return res.status(500).json({ error: "API anahtarı bulunamadı. Render Environment ayarlarında GEMINI_API_KEY tanımla." });
 
     const messages = Array.isArray(req.body.messages) ? req.body.messages : [];
-    const contents = messages.slice(-20).map(m => ({
-      role: m.role === "assistant" ? "model" : "user",
-      parts: [{ text: String(m.text || "").slice(0, 4000) }]
-    })).filter(m => m.parts[0].text.trim());
+
+    // Sohbetin tamamını her istekte yeniden göndermek yerine yakın geçmişi
+    // sınırla. Böylece uzun sohbetlerde giriş tokenı gereksiz büyümez.
+    const HISTORY_MESSAGE_LIMIT = 8;
+    const HISTORY_TOTAL_CHAR_LIMIT = 8000;
+    const HISTORY_SINGLE_CHAR_LIMIT = 1600;
+    let historyChars = 0;
+    const recentMessages = [];
+    for (const message of messages.slice(-HISTORY_MESSAGE_LIMIT).reverse()) {
+      const remaining = HISTORY_TOTAL_CHAR_LIMIT - historyChars;
+      if (remaining <= 0) break;
+      const text = String(message.text || "").trim().slice(0, Math.min(HISTORY_SINGLE_CHAR_LIMIT, remaining));
+      if (!text) continue;
+      recentMessages.push({
+        role: message.role === "assistant" ? "model" : "user",
+        parts: [{ text }]
+      });
+      historyChars += text.length;
+    }
+    const contents = recentMessages.reverse();
 
     const image = req.body.image;
     if (image && typeof image.data === "string" && /^image\/(png|jpeg|webp|gif)$/.test(image.mimeType || "")) {
