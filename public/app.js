@@ -67,7 +67,7 @@ function renderMessages(){
 }
 function renderMessageText(container,content){
   const source=String(content||"");
-  const pattern=/\x60\x60\x60([\\w+#.-]*)\\n([\\s\\S]*?)\x60\x60\x60/g;
+  const pattern=/```([\w+#.-]*)\n([\s\S]*?)```/g;
   let cursor=0,match;
   while((match=pattern.exec(source))){
     if(match.index>cursor){
@@ -78,7 +78,7 @@ function renderMessageText(container,content){
     const bar=document.createElement("div");bar.className="code-block-bar";
     const language=document.createElement("span");language.textContent=match[1]||"Kod";
     const copy=document.createElement("button");copy.type="button";copy.className="copy-code-btn";copy.textContent="Kodu kopyala";
-    const code=document.createElement("code");code.textContent=match[2].replace(/\\n$/,"");
+    const code=document.createElement("code");code.textContent=match[2].replace(/\n$/,"");
     copy.addEventListener("click",async()=>{
       try{
         await navigator.clipboard.writeText(code.textContent);
