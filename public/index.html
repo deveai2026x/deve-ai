@@ -28,7 +28,9 @@
 <div class="examples"><button data-prompt="Kendini tanıtır mısın?">Kendini tanıt</button><button data-prompt="Bana uzay hakkında ilginç bir bilgi ver.">İlginç bilgi</button><button data-prompt="Bana kısa bir fıkra anlat.">Fıkra anlat</button></div></section>
 <section id="messages" aria-live="polite"></section>
 <form id="chatForm">
-  <div class="composer-tools"><button id="micBtn" class="tool-btn mic-btn" type="button" title="Konuşarak yaz" aria-pressed="false">🎙️ <span>Konuşarak yaz</span></button><span id="micStatus" class="mic-status" aria-live="polite"></span></div>
+  <div id="imagePreview" class="image-preview" hidden><img id="previewImg" alt="Yüklenecek görsel"><div><b>Görsel hazır</b><button id="removeImageBtn" type="button">Kaldır ✕</button></div></div>
+<form id="chatForm">
+  <div class="composer-tools"><label class="tool-btn" for="imageInput" title="Görsel ekle">＋ <span>Görsel ekle</span></label><input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden><button id="micBtn" class="tool-btn mic-btn" type="button" title="Konuşarak yaz" aria-pressed="false">🎙️ <span>Konuşarak yaz</span></button><span id="micStatus" class="mic-status" aria-live="polite"></span></div>
   <div class="input-row"><input id="chatInput" autocomplete="off" maxlength="4000" placeholder="Deve AI'a mesaj yaz..."><button id="sendBtn" type="submit">➤</button></div>
 </form>
 <footer>Yanıtlar Gemini yapay zekâ modeliyle oluşturulur. Sohbetler bu cihazda saklanır.</footer>
