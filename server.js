@@ -58,7 +58,12 @@ app.post("/api/chat", async (req, res) => {
       if (prompt) contents.push({ role: "user", parts: [{ text: prompt }] });
     }
 
-    const modelIds = ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+    // Güncel bilgi gerektiren sorularda web aramasını etkinleştir.
+    const searchText = String(req.body.prompt || "").toLocaleLowerCase("tr-TR");
+    const needsSearch = /(kaç\s*(tl|lira)|gram altın|çeyrek altın|yarım altın|tam altın|dolar|euro|sterlin|bitcoin|btc|fiyatı|güncel|bugün|şu an|şimdi|son dakika|haberler|hava durumu|kur kaç|borsa|saat kaç|kim kazandı|ne zaman|202[0-9])/i.test(searchText);
+    const modelIds = needsSearch
+      ? ["gemini-2.5-flash", "gemini-2.0-flash"]
+      : ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
     let data;
     let lastError;
     for (const model of modelIds) {
@@ -66,7 +71,8 @@ app.post("/api/chat", async (req, res) => {
         data = await geminiRequest(model, {
           systemInstruction: { parts: [{ text: SYSTEM }] },
           contents,
-          generationConfig: { maxOutputTokens: 1200 }
+          ...(needsSearch ? { tools: [{ google_search: {} }] } : {}),
+          generationConfig: { maxOutputTokens: 1600 }
         }, apiKey);
         break;
       } catch (error) {
@@ -77,7 +83,14 @@ app.post("/api/chat", async (req, res) => {
     if (!data) throw lastError || new Error("Model yanıt vermedi.");
     const reply = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
     if (!reply) return res.status(502).json({ error: "Model boş cevap döndürdü. Tekrar dener misin?" });
-    res.json({ reply });
+    const grounding = data?.candidates?.[0]?.groundingMetadata;
+    const sources = (grounding?.groundingChunks || [])
+      .map(chunk => chunk.web)
+      .filter(source => source?.uri && source?.title)
+      .filter((source, index, all) => all.findIndex(item => item.uri === source.uri) === index)
+      .slice(0, 6)
+      .map(source => ({ title: source.title, url: source.uri }));
+    res.json({ reply, sources, searched: Boolean(needsSearch && sources.length) });
   } catch (err) {
     res.status(err.status || 500).json({ error: err.message || "Bilinmeyen bağlantı hatası." });
   }
