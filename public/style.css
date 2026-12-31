@@ -133,3 +133,13 @@ footer{color:#817695}
 #welcome .camel-wrap{position:relative;display:block;width:112px;height:112px;margin:0 auto 8px;transform:translateY(-8px)}
 #welcome .camel-wrap .camel{display:block;width:100%;height:100%;margin:0;transform:none;object-fit:cover}
 #welcome .camel-wrap .santa-hat{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+
+/* Readable code blocks in coding conversations */
+.message-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.code-block{margin:10px 0;border:1px solid rgba(190,164,245,.2);border-radius:12px;overflow:hidden;background:#090714;max-width:100%}
+.code-block-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 10px;background:rgba(167,139,250,.12);color:#cdb8f5;font-size:11px}
+.copy-code-btn{border:1px solid rgba(190,164,245,.25);border-radius:7px;padding:5px 9px;background:rgba(167,139,250,.12);color:#f3eaff;font-size:11px;cursor:pointer}
+.copy-code-btn:hover{background:rgba(167,139,250,.25)}
+.code-block pre{margin:0;padding:12px;overflow:auto;max-width:100%;color:#e9e2f7;font:12px/1.6 Consolas,Monaco,monospace;white-space:pre}
+.code-block code{font:inherit}

@@ -12,11 +12,9 @@ const codingModeBtn=document.getElementById("codingModeBtn");
 if(codingModeBtn){
   codingModeBtn.addEventListener("click",()=>{
     codingMode=!codingMode;
-    codingModeBtn.classList.toggle("active",codingMode);
-    codingModeBtn.setAttribute("aria-pressed",String(codingMode));
-    codingModeBtn.querySelector("span").textContent=codingMode?"Kodlama açık":"Kodlama modu";
-    const status=document.getElementById("codingModeStatus");
-    if(status)status.textContent=codingMode?"Kodlama modu etkin":" ";
+    const chat=activeChat();
+    if(chat){chat.codingMode=codingMode;saveChats();}
+    syncCodingModeUI();
   });
 }
 const chatList=document.getElementById("chatList");
@@ -33,19 +31,29 @@ function saveChats(){
   catch{addNotice("Sohbet kaydedilemedi: tarayıcı depolama alanı dolu. Eski sohbetlerden bazılarını silebilirsin.","error");}
 }
 function makeChat(){
-  const chat={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),title:"Yeni sohbet",messages:[],updated:Date.now()};
-  chats.unshift(chat);activeId=chat.id;saveChats();renderAll();input.focus();
+  const chat={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),title:"Yeni sohbet",messages:[],codingMode:false,updated:Date.now()};
+  chats.unshift(chat);activeId=chat.id;codingMode=false;saveChats();renderAll();input.focus();
 }
 function activeChat(){return chats.find(c=>c.id===activeId);}
+function syncCodingModeUI(){
+  if(codingModeBtn){
+    codingModeBtn.classList.toggle("active",codingMode);
+    codingModeBtn.setAttribute("aria-pressed",String(codingMode));
+    const label=codingModeBtn.querySelector("span");
+    if(label)label.textContent=codingMode?"Kodlama açık":"Kodlama modu";
+  }
+  const status=document.getElementById("codingModeStatus");
+  if(status)status.textContent=codingMode?"Bu sohbette kodlama modu etkin":"";
+}
 function titleFrom(text){return String(text||"Yeni sohbet").replace(/\s+/g," ").slice(0,34)||"Yeni sohbet";}
 function renderList(){
   chatList.replaceChildren();
   chats.forEach(chat=>{
     const row=document.createElement("div");row.className="chat-item";
     const open=document.createElement("button");open.className="chat-open"+(chat.id===activeId?" active":"");open.textContent=chat.title||"Yeni sohbet";open.title=chat.title;
-    open.addEventListener("click",()=>{activeId=chat.id;renderAll();sidebar.classList.remove("open");});
+    open.addEventListener("click",()=>{activeId=chat.id;codingMode=chat.codingMode===true;renderAll();sidebar.classList.remove("open");});
     const del=document.createElement("button");del.className="delete-chat";del.textContent="×";del.title="Sohbeti sil";
-    del.addEventListener("click",()=>{chats=chats.filter(c=>c.id!==chat.id);if(activeId===chat.id)activeId=chats[0]?.id||null;saveChats();renderAll();});
+    del.addEventListener("click",()=>{chats=chats.filter(c=>c.id!==chat.id);if(activeId===chat.id){activeId=chats[0]?.id||null;codingMode=activeChat()?.codingMode===true;}saveChats();if(!chats.length)makeChat();else renderAll();});
     row.append(open,del);chatList.append(row);
   });
 }
@@ -57,9 +65,40 @@ function renderMessages(){
   list.forEach(message=>drawMessage(message));
   messagesEl.scrollTop=messagesEl.scrollHeight;
 }
+function renderMessageText(container,content){
+  const source=String(content||"");
+  const pattern=/```([\w+#.-]*)\n([\s\S]*?)```/g;
+  let cursor=0,match;
+  while((match=pattern.exec(source))){
+    if(match.index>cursor){
+      const plain=document.createElement("div");plain.className="message-text";
+      plain.textContent=source.slice(cursor,match.index);container.append(plain);
+    }
+    const block=document.createElement("div");block.className="code-block";
+    const bar=document.createElement("div");bar.className="code-block-bar";
+    const language=document.createElement("span");language.textContent=match[1]||"Kod";
+    const copy=document.createElement("button");copy.type="button";copy.className="copy-code-btn";copy.textContent="Kodu kopyala";
+    const code=document.createElement("code");code.textContent=match[2].replace(/\n$/,"");
+    copy.addEventListener("click",async()=>{
+      try{
+        await navigator.clipboard.writeText(code.textContent);
+        copy.textContent="Kopyalandı ✓";
+        setTimeout(()=>{copy.textContent="Kodu kopyala";},1400);
+      }catch{copy.textContent="Kopyalanamadı";}
+    });
+    bar.append(language,copy);
+    const pre=document.createElement("pre");pre.append(code);
+    block.append(bar,pre);container.append(block);
+    cursor=pattern.lastIndex;
+  }
+  if(cursor<source.length||!cursor){
+    const plain=document.createElement("div");plain.className="message-text";
+    plain.textContent=source.slice(cursor);container.append(plain);
+  }
+}
 function drawMessage(message){
   const el=document.createElement("div");el.className="msg "+(message.role==="user"?"user":message.role==="error"?"error":"bot");
-  if(message.text){const text=document.createElement("div");text.textContent=message.text;el.append(text);}
+  if(message.text)renderMessageText(el,message.text);
   if(message.image){const img=document.createElement("img");img.className="msg-image";img.src=message.image;img.alt="Sohbetteki görsel";el.append(img);}
   if(Array.isArray(message.sources)&&message.sources.length){
     const sourceBox=document.createElement("div");sourceBox.className="message-sources";
@@ -107,7 +146,7 @@ imageInput.addEventListener("change",async()=>{
 document.getElementById("removeImageBtn").addEventListener("click",clearSelectedImage);
 
 function addNotice(text,kind="error"){drawMessage({role:kind,text});}
-function renderAll(){renderList();renderMessages();}
+function renderAll(){syncCodingModeUI();renderList();renderMessages();}
 async function send(text){
   const value=String(text||"").trim();
   if((!value&&!selectedImage)||sendBtn.disabled)return;
@@ -166,7 +205,7 @@ document.getElementById("newChatBtn").addEventListener("click",()=>{makeChat();s
 document.getElementById("mobileHistoryBtn").addEventListener("click",()=>sidebar.classList.toggle("open"));
 document.addEventListener("click",e=>{if(window.innerWidth<=760&&sidebar.classList.contains("open")&&!sidebar.contains(e.target)&&e.target.id!=="mobileHistoryBtn")sidebar.classList.remove("open");});
 
-if(!chats.length)makeChat();else renderAll();
+if(!chats.length)makeChat();else{codingMode=activeChat()?.codingMode===true;renderAll();}
 
 
 // Türkçe canlı konuşmayı yazıya dönüştürür; sesli yanıt üretmez.
