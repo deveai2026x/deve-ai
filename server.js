@@ -91,9 +91,9 @@ app.post("/api/chat", async (req, res) => {
         break;
       } catch (error) {
         lastError = error;
-        // Kota hatasında ikinci modele anında istek atarak kotayı tüketme.
-        if (error.status === 429) throw error;
-        if (![503, 404].includes(error.status)) throw error;
+        // İlk modelin kotası doluysa, bağımsız kotası olabilecek hafif modeli bir kez dene.
+        // İkinci model de 429 döndürürse döngü biter ve kullanıcıya kota bilgisi verilir.
+        if (![429, 503, 404].includes(error.status)) throw error;
       }
     }
     if (!data) throw lastError || new Error("Model yanıt vermedi.");
