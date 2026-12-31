@@ -100,7 +100,9 @@ Acceptance: all release checks pass and the owner approves deployment.
 - [x] Dedicated `deve-ai-2.0` development branch created from `main`.
 - [x] This implementation plan committed to the development branch.
 - [x] Baseline request-path inspection and first AI service extraction.
-- [x] Add automated unit tests for model routing, thinking levels, history limits, and image-size guard.
+- [x] Add automated unit tests for model routing, thinking levels, history limits, image-size guard, and malformed image payloads.
+- [x] Validate image MIME types, Base64 structure, data-URL MIME consistency, and encoded size before provider calls.
+- [ ] Execute the expanded test suite; GitHub Actions has not reported a run yet.
 - [x] Configure supported Gemini 3.8 reasoning levels (MEDIUM chat / HIGH coding); remove invalid MINIMAL setting.
 - [ ] Execute CI tests and verify Gemini API access with the owner's configured key.
 - [ ] Intelligence engine evaluation and tuning.
