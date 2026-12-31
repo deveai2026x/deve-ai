@@ -22,6 +22,9 @@ async function geminiRequest(model, body, apiKey) {
   if (!response.ok) {
     const error = new Error(data?.error?.message || "Gemini servisine bağlanılamadı.");
     error.status = response.status;
+    error.details = data?.error?.details || [];
+    error.code = data?.error?.status || data?.error?.code || null;
+    error.requestId = response.headers.get("x-goog-request-id") || null;
     throw error;
   }
   return data;
@@ -74,22 +77,47 @@ app.post("/api/chat", async (req, res) => {
       if (prompt) contents.push({ role: "user", parts: [{ text: prompt }] });
     }
 
-    // Arama aracı her istekte kullanılabilir; model yalnızca gerektiğinde arama yapar.
+    // Google Search grounding ücretsiz Gemini 3 API katmanında kapalı olabilir.
+    // Arama aracını yalnızca güncel bilgi / araştırma isteyen sorularda kullan.
+    const promptText = String(req.body.prompt || "").trim();
+    const needsSearch = /güncel|bugün|şu an|şimdi|son dakika|son gelişme|en son|haber|araştır|internette|internet araştır|kaynak|fiyat|kaç tl|gram altın|çeyrek altın|dolar|euro|kur\b|borsa|hava durumu|202[5-9]|karşılaştır|istatistik|ne zaman açık|açık mı/i.test(promptText);
     const modelIds = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
     let data;
     let lastError;
+    let searchQuotaFallback = false;
+
     for (const model of modelIds) {
       try {
         data = await geminiRequest(model, {
           systemInstruction: { parts: [{ text: SYSTEM }] },
           contents,
-          tools: [{ google_search: {} }],
+          ...(needsSearch ? { tools: [{ google_search: {} }] } : {}),
           generationConfig: { maxOutputTokens: 1600 }
         }, apiKey);
         break;
       } catch (error) {
         lastError = error;
-        if (![429, 503, 404].includes(error.status)) throw error;
+
+        // Arama kotası 429 döndürürse, sohbeti tamamen kilitleme.
+        // Aramasız yanıtı güncel bilgi diye sunmaması için modele açık talimat ver.
+        if (needsSearch && error.status === 429) {
+          try {
+            data = await geminiRequest(model, {
+              systemInstruction: { parts: [{ text: SYSTEM + " Bu istekte canlı internet araması kullanılamıyor. Güncel veya değişebilir bilgileri doğrulanmış gibi sunma; kullanıcıya canlı kaynaklara erişemediğini açıkça söyle ve kesin olmayan güncel değerler uydurma." }] },
+              contents,
+              generationConfig: { maxOutputTokens: 1600 }
+            }, apiKey);
+            searchQuotaFallback = true;
+            break;
+          } catch (fallbackError) {
+            lastError = fallbackError;
+            throw lastError;
+          }
+        }
+
+        // 429 kota hatasında başka modeli hemen denemek kotayı daha da tüketebilir.
+        if (error.status === 429) throw error;
+        if (![503, 404].includes(error.status)) throw error;
       }
     }
     if (!data) throw lastError || new Error("Model yanıt vermedi.");
@@ -102,9 +130,29 @@ app.post("/api/chat", async (req, res) => {
       .filter((source, index, all) => all.findIndex(item => item.uri === source.uri) === index)
       .slice(0, 6)
       .map(source => ({ title: source.title, url: source.uri }));
-    res.json({ reply, sources, searched: Boolean(sources.length) });
+    res.json({
+      reply,
+      sources,
+      searched: Boolean(sources.length),
+      searchUnavailable: searchQuotaFallback
+    });
   } catch (err) {
-    res.status(err.status || 500).json({ error: err.message || "Bilinmeyen bağlantı hatası." });
+    console.error("Deve AI chat error:", {
+      status: err.status,
+      code: err.code,
+      details: err.details,
+      requestId: err.requestId,
+      message: err.message
+    });
+    const quotaMessage = err.status === 429
+      ? "Gemini ücretsiz kullanım kotası şu anda dolu veya bu özellik için ücretsiz erişim kapalı. Bir süre sonra tekrar dene. İnternet araştırması gerekiyorsa Google Search kotası da etkili olabilir."
+      : (err.message || "Bilinmeyen bağlantı hatası.");
+    res.status(err.status || 500).json({
+      error: quotaMessage,
+      code: err.code || null,
+      details: err.details || [],
+      requestId: err.requestId || null
+    });
   }
 });
 
