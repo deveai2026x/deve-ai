@@ -31,6 +31,24 @@ async function geminiRequest(model, body, apiKey) {
   return data;
 }
 
+async function geminiStreamRequest(model, body, apiKey) {
+  const response = await fetch(API + model + ":streamGenerateContent?alt=sse&key=" + encodeURIComponent(apiKey), {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "Accept": "text/event-stream" },
+    body: JSON.stringify(body)
+  });
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}));
+    const error = new Error(data?.error?.message || "Gemini servisine bağlanılamadı.");
+    error.status = response.status;
+    error.details = data?.error?.details || [];
+    error.code = data?.error?.status || data?.error?.code || null;
+    error.requestId = response.headers.get("x-goog-request-id") || null;
+    throw error;
+  }
+  return response;
+}
+
 app.post("/api/chat", async (req, res) => {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
@@ -80,20 +98,90 @@ app.post("/api/chat", async (req, res) => {
 
     // Bu sürümde harici arama / Google Search entegrasyonu tamamen kapalıdır.
     const modelIds = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+    const requestBody = {
+      systemInstruction: { parts: [{ text: req.body.codingMode === true ? CODING_SYSTEM : SYSTEM }] },
+      contents,
+      generationConfig: { maxOutputTokens: req.body.codingMode === true ? 8192 : 1600 }
+    };
+
+    // Akış modu: model üretirken metni tarayıcıya parça parça gönder.
+    // Böylece kullanıcı tüm yanıtın bitmesini beklemeden yazılanları görür.
+    if (req.body.stream === true) {
+      let streamResponse;
+      let lastStreamError;
+      for (const model of modelIds) {
+        try {
+          streamResponse = await geminiStreamRequest(model, requestBody, apiKey);
+          break;
+        } catch (error) {
+          lastStreamError = error;
+          if (![429, 503, 404].includes(error.status)) throw error;
+        }
+      }
+      if (!streamResponse) throw lastStreamError || new Error("Model yanıt vermedi.");
+
+      res.status(200);
+      res.set({
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        "Connection": "keep-alive",
+        "X-Accel-Buffering": "no"
+      });
+      if (typeof res.flushHeaders === "function") res.flushHeaders();
+
+      try {
+        const reader = streamResponse.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          let boundary;
+          while ((boundary = buffer.indexOf("\n\n")) !== -1) {
+            const event = buffer.slice(0, boundary);
+            buffer = buffer.slice(boundary + 2);
+            const payload = event.split(/\r?\n/)
+              .filter(line => line.startsWith("data:"))
+              .map(line => line.slice(5).trim())
+              .join("\n");
+            if (!payload || payload === "[DONE]") continue;
+            try {
+              const chunk = JSON.parse(payload);
+              const text = chunk?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("");
+              if (text) res.write("data: " + JSON.stringify({ text }) + "\n\n");
+            } catch {}
+          }
+        }
+        buffer += decoder.decode();
+        if (buffer.trim()) {
+          const payload = buffer.split(/\r?\n/).filter(line => line.startsWith("data:")).map(line => line.slice(5).trim()).join("\n");
+          if (payload && payload !== "[DONE]") {
+            try {
+              const chunk = JSON.parse(payload);
+              const text = chunk?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("");
+              if (text) res.write("data: " + JSON.stringify({ text }) + "\n\n");
+            } catch {}
+          }
+        }
+        res.write("data: " + JSON.stringify({ done: true }) + "\n\n");
+      } catch (streamError) {
+        if (!res.writableEnded) res.write("data: " + JSON.stringify({ error: "Yanıt akışı kesildi. Lütfen tekrar dene." }) + "\n\n");
+      } finally {
+        if (!res.writableEnded) res.end();
+      }
+      return;
+    }
+
     let data;
     let lastError;
     for (const model of modelIds) {
       try {
-        data = await geminiRequest(model, {
-          systemInstruction: { parts: [{ text: req.body.codingMode === true ? CODING_SYSTEM : SYSTEM }] },
-          contents,
-          generationConfig: { maxOutputTokens: req.body.codingMode === true ? 8192 : 1600 }
-        }, apiKey);
+        data = await geminiRequest(model, requestBody, apiKey);
         break;
       } catch (error) {
         lastError = error;
-        // İlk modelin kotası doluysa, bağımsız kotası olabilecek hafif modeli bir kez dene.
-        // İkinci model de 429 döndürürse döngü biter ve kullanıcıya kota bilgisi verilir.
+        // İlk model geçici olarak kullanılamazsa hafif modele bir kez geç.
         if (![429, 503, 404].includes(error.status)) throw error;
       }
     }
