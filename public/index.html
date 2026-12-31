@@ -30,11 +30,31 @@
 <form id="chatForm">
   <div id="imagePreview" class="image-preview" hidden><img id="previewImg" alt="Yüklenecek görsel"><div><b>Görsel hazır</b><button id="removeImageBtn" type="button">Kaldır ✕</button></div></div>
 <form id="chatForm">
-  <div class="composer-tools"><label class="tool-btn" for="imageInput" title="Görsel ekle">＋ <span>Görsel ekle</span></label><input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden><button id="micBtn" class="tool-btn mic-btn" type="button" title="Konuşarak yaz" aria-pressed="false">🎙️ <span>Konuşarak yaz</span></button><span id="micStatus" class="mic-status" aria-live="polite"></span><button id="codingModeBtn" class="tool-btn coding-mode-btn" type="button" aria-pressed="false" title="Kodlama modunu aç veya kapat">⌘ <span>Kodlama modu</span></button><span id="codingModeStatus" class="mic-status" aria-live="polite"></span></div>
+  <div class="composer-tools"><label class="tool-btn" for="imageInput" title="Görsel ekle">＋ <span>Görsel ekle</span></label><input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden><button id="micBtn" class="tool-btn mic-btn" type="button" title="Konuşarak yaz" aria-pressed="false">🎙️ <span>Konuşarak yaz</span></button><span id="micStatus" class="mic-status" aria-live="polite"></span><button id="codingModeBtn" class="tool-btn coding-mode-btn" type="button" aria-pressed="false" title="Kodlama modunu aç veya kapat">⌘ <span>Kodlama modu</span></button><span id="codingModeStatus" class="mic-status" aria-live="polite"></span><button id="projectBuilderBtn" class="tool-btn project-builder-btn" type="button" title="Tek komutla proje oluştur">✦ <span>Proje oluştur</span></button></div>
   <div class="input-row"><input id="chatInput" autocomplete="off" maxlength="4000" placeholder="Deve AI'a mesaj yaz..."><button id="sendBtn" type="submit">➤</button></div>
 </form>
 <footer>Yanıtlar Gemini yapay zekâ modeliyle oluşturulur. Sohbetler bu cihazda saklanır.</footer>
 </main>
 </div>
+
+<div id="projectBuilderModal" class="project-modal" hidden>
+  <section class="project-dialog" role="dialog" aria-modal="true" aria-labelledby="projectBuilderTitle">
+    <header class="project-dialog-header">
+      <div><h2 id="projectBuilderTitle">✦ Deve AI Project Builder</h2><p>Tek komutla çalışan web projesi oluştur.</p></div>
+      <button id="projectBuilderClose" class="project-close" type="button" aria-label="Kapat">×</button>
+    </header>
+    <form id="projectBuilderForm" class="project-form">
+      <label for="projectPrompt">Ne oluşturmak istiyorsun?</label>
+      <textarea id="projectPrompt" maxlength="5000" rows="4" placeholder="Örn: 3D araba yarışı oyunu yap. WASD ile sürüş, tur sayacı ve yeniden başlatma olsun." required></textarea>
+      <div class="project-form-actions"><span id="projectBuilderStatus" aria-live="polite">Deve AI dosyaları oluşturacak, ardından önizleme ve indirme sunacak.</span><button id="projectGenerateBtn" type="submit">Projeyi oluştur ✨</button></div>
+    </form>
+    <section id="projectResult" class="project-result" hidden>
+      <div class="project-result-heading"><div><h3 id="projectName"></h3><p id="projectDescription"></p></div><div class="project-downloads"><button id="projectDownloadHtml" type="button">HTML indir</button><button id="projectDownloadZip" type="button">ZIP indir</button></div></div>
+      <div class="project-workspace"><aside><b>Proje dosyaları</b><div id="projectFileList"></div></aside><div class="project-preview"><div class="project-preview-label">CANLI ÖNİZLEME</div><iframe id="projectPreviewFrame" title="Oluşturulan projenin canlı önizlemesi" sandbox="allow-scripts allow-forms"></iframe></div></div>
+    </section>
+  </section>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
 <script src="app.js"></script>
+<script src="project-builder.js"></script>
 </body></html>
