@@ -120,12 +120,43 @@ async function send(text){
   try{
     const chat=activeChat();
     const history=(chat?.messages||[]).filter(m=>m.role==="user"||m.role==="assistant").slice(0,-1).map(m=>({role:m.role,text:m.text}));
-    const body={messages:history,prompt:value||"Bu görselde ne var?",image:image?{mimeType:"image/jpeg",data:image}:undefined,codingMode};
+    const body={messages:history,prompt:value||"Bu görselde ne var?",image:image?{mimeType:"image/jpeg",data:image}:undefined,codingMode,stream:true};
     const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
-    const data=await r.json();waiting.remove();
-    if(!r.ok)throw new Error(data.error||"Bir hata oluştu.");
-    addMessage(data.reply,"assistant",null,data.sources||[]);
-    if(data.searched)addNotice("Bu yanıt güncel internet kaynakları taranarak hazırlandı.","notice");
+    if(!r.ok){
+      const errorData=await r.json().catch(()=>({}));
+      throw new Error(errorData.error||"Bir hata oluştu.");
+    }
+    const reader=r.body.getReader();
+    const decoder=new TextDecoder();
+    let buffer="";
+    let reply="";
+    while(true){
+      const {value:chunk,done}=await reader.read();
+      if(done)break;
+      buffer+=decoder.decode(chunk,{stream:true});
+      let boundary;
+      while((boundary=buffer.indexOf("\n\n"))!==-1){
+        const event=buffer.slice(0,boundary);
+        buffer=buffer.slice(boundary+2);
+        const payload=event.split(/\r?\n/).filter(line=>line.startsWith("data:")).map(line=>line.slice(5).trim()).join("\n");
+        if(!payload)continue;
+        const item=JSON.parse(payload);
+        if(item.error)throw new Error(item.error);
+        if(item.text){
+          reply+=item.text;
+          waiting.textContent=reply;
+          messagesEl.scrollTop=messagesEl.scrollHeight;
+        }
+      }
+    }
+    buffer+=decoder.decode();
+    if(buffer.trim()){
+      const payload=buffer.split(/\r?\n/).filter(line=>line.startsWith("data:")).map(line=>line.slice(5).trim()).join("\n");
+      if(payload){const item=JSON.parse(payload);if(item.error)throw new Error(item.error);if(item.text)reply+=item.text;}
+    }
+    waiting.remove();
+    if(!reply.trim())throw new Error("Model boş cevap döndürdü. Tekrar dener misin?");
+    addMessage(reply,"assistant");
   }catch(e){waiting.remove();addMessage("Hata: "+e.message,"error");}
   finally{sendBtn.disabled=false;sendBtn.textContent="➤";input.focus();}
 }
