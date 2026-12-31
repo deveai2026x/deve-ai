@@ -3,13 +3,9 @@ const input=document.getElementById("chatInput");
 const messagesEl=document.getElementById("messages");
 const welcome=document.getElementById("welcome");
 const sendBtn=document.getElementById("sendBtn");
-const imageInput=document.getElementById("imageInput");
-const imagePreview=document.getElementById("imagePreview");
-const previewImg=document.getElementById("previewImg");
 const chatList=document.getElementById("chatList");
 const sidebar=document.getElementById("sidebar");
 const STORAGE_KEY="deve-ai-chats-v1";
-let selectedImage=null;
 let chats=loadChats();
 let activeId=chats[0]?.id||null;
 
@@ -73,45 +69,19 @@ function addMessage(text,role="assistant",image=null,sources=[]){
 function createIfNeeded(){makeChat();return activeChat();}
 function addNotice(text,kind="error"){drawMessage({role:kind,text});}
 function renderAll(){renderList();renderMessages();}
-function compressImage(dataUrl,maxSide=1280,quality=.82){
-  return new Promise((resolve,reject)=>{
-    const img=new Image();img.onload=()=>{
-      const scale=Math.min(1,maxSide/Math.max(img.width,img.height));
-      const canvas=document.createElement("canvas");canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);
-      canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);
-      resolve(canvas.toDataURL("image/jpeg",quality));
-    };img.onerror=reject;img.src=dataUrl;
-  });
-}
-function readFile(file){
-  return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(file);});
-}
-function showSelectedImage(data){
-  selectedImage=data;previewImg.src=data;imagePreview.hidden=false;
-}
-function clearSelectedImage(){selectedImage=null;imageInput.value="";imagePreview.hidden=true;previewImg.removeAttribute("src");}
-imageInput.addEventListener("change",async()=>{
-  const file=imageInput.files?.[0];if(!file)return;
-  if(!["image/png","image/jpeg","image/webp"].includes(file.type)){addNotice("PNG, JPG veya WEBP görsel seçebilirsin.");imageInput.value="";return;}
-  if(file.size>8*1024*1024){addNotice("Görsel en fazla 8 MB olabilir.");imageInput.value="";return;}
-  try{showSelectedImage(await compressImage(await readFile(file)));}catch{addNotice("Görsel okunamadı. Başka bir görsel dene.");}
-});
-document.getElementById("removeImageBtn").addEventListener("click",clearSelectedImage);
-
 async function send(text){
   const value=String(text||"").trim();
-  if((!value&&!selectedImage)||sendBtn.disabled)return;
-  const image=selectedImage;
+  if(!value||sendBtn.disabled)return;
   // Stop live speech and clear its accumulated transcript when a message is sent.
   if(typeof recognition!=="undefined"&&recognition&&listening)stopSpeechInput();
   speechBaseText="";interimText="";
-  addMessage(value||(image?"Bu görselde ne var?":""),"user",image);
-  clearSelectedImage();input.value="";sendBtn.disabled=true;sendBtn.textContent="…";
+  addMessage(value,"user");
+  input.value="";sendBtn.disabled=true;sendBtn.textContent="…";
   const waiting=document.createElement("div");waiting.className="msg bot";waiting.textContent="Deve AI düşünüyor…";messagesEl.append(waiting);messagesEl.scrollTop=messagesEl.scrollHeight;
   try{
     const chat=activeChat();
     const history=(chat?.messages||[]).filter(m=>m.role==="user"||m.role==="assistant").slice(0,-1).map(m=>({role:m.role,text:m.text}));
-    const body={messages:history,prompt:value||"Bu görselde ne var?","image":image?{mimeType:"image/jpeg",data:image}:undefined};
+    const body={messages:history,prompt:value};
     const r=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
     const data=await r.json();waiting.remove();
     if(!r.ok)throw new Error(data.error||"Bir hata oluştu.");
