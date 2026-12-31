@@ -103,7 +103,7 @@ app.post("/api/chat", async (req, res) => {
       contents,
       generationConfig: req.body.codingMode === true
         ? { maxOutputTokens: 8192 }
-        : { maxOutputTokens: 512, thinkingConfig: { thinkingLevel: "MINIMAL" } }
+        : { maxOutputTokens: 512 }
     };
 
     // Akış modu: model üretirken metni tarayıcıya parça parça gönder.
