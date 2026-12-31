@@ -61,9 +61,7 @@ app.post("/api/chat", async (req, res) => {
     // Güncel bilgi gerektiren sorularda web aramasını etkinleştir.
     const searchText = String(req.body.prompt || "").toLocaleLowerCase("tr-TR");
     const needsSearch = /(kaç\s*(tl|lira)|gram altın|çeyrek altın|yarım altın|tam altın|dolar|euro|sterlin|bitcoin|btc|fiyatı|güncel|bugün|şu an|şimdi|son dakika|haberler|hava durumu|kur kaç|borsa|saat kaç|kim kazandı|ne zaman|202[0-9])/i.test(searchText);
-    const modelIds = needsSearch
-      ? ["gemini-2.5-flash", "gemini-2.0-flash"]
-      : ["gemini-3.5-flash-lite", "gemini-3.8-flash"];
+    const modelIds = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
     let data;
     let lastError;
     for (const model of modelIds) {
