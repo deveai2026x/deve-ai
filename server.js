@@ -2,6 +2,7 @@ import express from "express";
 import dotenv from "dotenv";
 import path from "path";
 import { fileURLToPath } from "url";
+import { getModelChain, buildChatRequest } from "./src/ai-service.js";
 
 dotenv.config();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -54,57 +55,14 @@ app.post("/api/chat", async (req, res) => {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return res.status(500).json({ error: "API anahtarı bulunamadı. Render Environment ayarlarında GEMINI_API_KEY tanımla." });
 
-    const messages = Array.isArray(req.body.messages) ? req.body.messages : [];
-
-    // Sohbetin tamamını her istekte yeniden göndermek yerine yakın geçmişi
-    // sınırla. Böylece uzun sohbetlerde giriş tokenı gereksiz büyümez.
-    const HISTORY_MESSAGE_LIMIT = 8;
-    const HISTORY_TOTAL_CHAR_LIMIT = 8000;
-    const HISTORY_SINGLE_CHAR_LIMIT = 1600;
-    let historyChars = 0;
-    const recentMessages = [];
-    for (const message of messages.slice(-HISTORY_MESSAGE_LIMIT).reverse()) {
-      const remaining = HISTORY_TOTAL_CHAR_LIMIT - historyChars;
-      if (remaining <= 0) break;
-      const text = String(message.text || "").trim().slice(0, Math.min(HISTORY_SINGLE_CHAR_LIMIT, remaining));
-      if (!text) continue;
-      recentMessages.push({
-        role: message.role === "assistant" ? "model" : "user",
-        parts: [{ text }]
-      });
-      historyChars += text.length;
-    }
-    const contents = recentMessages.reverse();
-
-    const image = req.body.image;
-    if (image && typeof image.data === "string" && /^image\/(png|jpeg|webp|gif)$/.test(image.mimeType || "")) {
-      const base64 = image.data.replace(/^data:image\/[^;]+;base64,/, "");
-      if (base64.length > 10_000_000) return res.status(413).json({ error: "Görsel çok büyük. 7 MB'dan küçük bir görsel seç." });
-      contents.push({
-        role: "user",
-        parts: [
-          { text: String(req.body.prompt || "Bu görseli incele ve gördüklerini Türkçe anlat.").slice(0, 4000) },
-          { inlineData: { mimeType: image.mimeType, data: base64 } }
-        ]
-      });
-    }
-
-    // Add the current text prompt as a user turn. Gemini rejects requests
-    // whose final conversation turn is from the model.
-    if (!(image && typeof image.data === "string" && ["image/png", "image/jpeg", "image/webp", "image/gif"].includes(image.mimeType || ""))) {
-      const prompt = String(req.body.prompt || "").trim().slice(0, 4000);
-      if (prompt) contents.push({ role: "user", parts: [{ text: prompt }] });
-    }
-
-    // Bu sürümde harici arama / Google Search entegrasyonu tamamen kapalıdır.
-    const modelIds = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
-    const requestBody = {
-      systemInstruction: { parts: [{ text: req.body.codingMode === true ? CODING_SYSTEM : SYSTEM }] },
-      contents,
-      generationConfig: req.body.codingMode === true
-        ? { maxOutputTokens: 8192 }
-        : { maxOutputTokens: 512, thinkingConfig: { thinkingLevel: "MINIMAL" } }
-    };
+    const modelIds = getModelChain();
+    const requestBodyFor = model => buildChatRequest({
+      messages: req.body.messages,
+      prompt: req.body.prompt,
+      image: req.body.image,
+      codingMode: req.body.codingMode === true,
+      model
+    });
 
     // Akış modu: model üretirken metni tarayıcıya parça parça gönder.
     // Böylece kullanıcı tüm yanıtın bitmesini beklemeden yazılanları görür.
@@ -113,7 +71,7 @@ app.post("/api/chat", async (req, res) => {
       let lastStreamError;
       for (const model of modelIds) {
         try {
-          streamResponse = await geminiStreamRequest(model, requestBody, apiKey);
+          streamResponse = await geminiStreamRequest(model, requestBodyFor(model), apiKey);
           break;
         } catch (error) {
           lastStreamError = error;
@@ -180,7 +138,7 @@ app.post("/api/chat", async (req, res) => {
     let lastError;
     for (const model of modelIds) {
       try {
-        data = await geminiRequest(model, requestBody, apiKey);
+        data = await geminiRequest(model, requestBodyFor(model), apiKey);
         break;
       } catch (error) {
         lastError = error;
