@@ -3,3 +3,107 @@
 
 /* Live Turkish speech-to-text control */
 .mic-btn{font:inherit}.mic-btn.listening{background:#542b38;border-color:#d66a83;color:#fff}.mic-btn.listening::first-letter{color:#ff8da5}.mic-status{align-self:center;color:#a9e5bd;font-size:11px}.mic-btn:disabled{opacity:.55;cursor:not-allowed}
+
+
+/* Zyricon-inspired purple glass refresh — keeps the existing Deve AI identity */
+:root{
+  color-scheme:dark;
+  --zy-bg:#0b0818;
+  --zy-panel:#151027;
+  --zy-panel-2:#1d1635;
+  --zy-border:rgba(177,145,255,.18);
+  --zy-muted:#a99fbe;
+  --zy-accent:#a78bfa;
+  --zy-accent-2:#d2a6ff;
+}
+body{
+  background:
+    radial-gradient(ellipse at 12% 8%,rgba(117,75,194,.28),transparent 34%),
+    radial-gradient(ellipse at 88% 92%,rgba(91,57,160,.2),transparent 35%),
+    #0b0818;
+  color:#f7f2ff;
+}
+.sidebar{
+  background:linear-gradient(165deg,rgba(27,20,48,.96),rgba(17,13,32,.98));
+  border:1px solid var(--zy-border);
+  border-radius:24px;
+  box-shadow:0 22px 70px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.035);
+}
+.side-brand{color:#fff;letter-spacing:.1px}
+.new-chat{
+  background:linear-gradient(110deg,rgba(143,105,224,.2),rgba(90,66,151,.16));
+  color:#f4eaff;border:1px solid rgba(181,150,255,.28);
+  border-radius:13px;transition:.2s ease;
+}
+.new-chat:hover,.examples button:hover,.tool-btn:hover{
+  border-color:rgba(202,173,255,.62);
+  background:rgba(145,105,220,.24);
+  transform:translateY(-1px);
+}
+.history-heading{color:#9c8dbb}
+.chat-open{color:#c9bfdc}
+.chat-open.active,.chat-open:hover{background:rgba(154,119,226,.17);color:#fff}
+.side-footer{color:#817695}
+.app{
+  background:linear-gradient(160deg,rgba(25,19,44,.98),rgba(15,12,29,.99));
+  border:1px solid var(--zy-border);
+  border-radius:26px;
+  box-shadow:0 28px 90px rgba(0,0,0,.48),0 0 65px rgba(121,82,197,.09),inset 0 1px rgba(255,255,255,.04);
+}
+header{border-bottom:1px solid var(--zy-border);background:rgba(255,255,255,.012)}
+.logo,.side-logo,.camel{box-shadow:0 0 0 1px rgba(190,160,255,.18),0 8px 28px rgba(0,0,0,.2)}
+h1{letter-spacing:-.35px}
+.brand p{color:#a99fbe}
+.status{color:#c4a7ff}
+.icon-btn{background:rgba(157,119,226,.13);border-color:var(--zy-border);color:#eee4ff}
+#welcome .camel{border-radius:26px}
+#welcome h2{
+  background:linear-gradient(100deg,#fff 15%,#d9c2ff 58%,#b69af5);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  letter-spacing:-.65px;
+}
+#welcome p{color:#b8adc9}
+.examples button{
+  background:rgba(151,116,216,.09);
+  color:#e4d9f7;border:1px solid rgba(177,145,255,.2);
+  border-radius:14px;padding:10px 15px;transition:.2s ease;
+}
+.msg{border:1px solid rgba(190,164,245,.08);box-shadow:0 5px 18px rgba(0,0,0,.1)}
+.user{
+  background:linear-gradient(135deg,#7652b9,#59408f);
+  color:#fff;border-color:rgba(207,181,255,.2);
+  border-bottom-right-radius:6px;
+}
+.bot{
+  background:linear-gradient(145deg,rgba(42,32,68,.96),rgba(31,25,51,.96));
+  color:#f0eafa;border-color:rgba(183,155,241,.13);
+  border-bottom-left-radius:6px;
+}
+.error{background:#49283d;color:#ffe1ed;border-color:rgba(255,150,190,.2)}
+.image-preview{border-top:1px solid var(--zy-border);color:#e4d9f7}
+.image-preview button{color:#e2b4ff}
+form{border-top:1px solid var(--zy-border);background:rgba(8,6,17,.2)}
+.tool-btn{
+  background:rgba(151,116,216,.1);color:#d8c9f1;
+  border:1px solid rgba(177,145,255,.2);border-radius:12px;
+  transition:.2s ease;
+}
+.input-row input:not([type=file]){
+  background:rgba(9,7,19,.72);color:#fff;
+  border:1px solid rgba(177,145,255,.24);border-radius:16px;
+}
+.input-row input:focus{border-color:#ad8af4;box-shadow:0 0 0 3px rgba(167,139,250,.12)}
+.input-row input::placeholder{color:#817694}
+#sendBtn{
+  background:linear-gradient(135deg,#c49aff,#9270e8);
+  color:#160d28;border:1px solid rgba(235,218,255,.35);
+  box-shadow:0 6px 22px rgba(141,99,219,.25);
+  transition:transform .18s ease,filter .18s ease;
+}
+#sendBtn:hover{transform:translateY(-1px);filter:brightness(1.08)}
+footer{color:#817695}
+.mic-btn.listening{background:#572b48;border-color:#e18ab8;color:#fff}
+@media(max-width:760px){
+  .sidebar{background:linear-gradient(165deg,#21183a,#120e24);border:1px solid var(--zy-border)}
+  .app{border-radius:0}
+}
