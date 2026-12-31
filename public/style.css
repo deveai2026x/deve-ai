@@ -133,3 +133,36 @@ footer{color:#817695}
 #welcome .camel-wrap{position:relative;display:block;width:112px;height:112px;margin:0 auto 8px;transform:translateY(-8px)}
 #welcome .camel-wrap .camel{display:block;width:100%;height:100%;margin:0;transform:none;object-fit:cover}
 #welcome .camel-wrap .santa-hat{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+
+
+/* Deve AI Project Builder */
+.project-builder-btn{border-color:rgba(208,166,255,.45);background:linear-gradient(120deg,rgba(136,91,210,.24),rgba(91,64,151,.2));color:#f2e8ff}
+.project-modal{position:fixed;inset:0;z-index:20;background:rgba(5,3,13,.82);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:18px}
+.project-modal[hidden]{display:none}
+.project-dialog{width:min(1100px,100%);max-height:min(92vh,950px);overflow:auto;background:linear-gradient(155deg,#211735,#100d20);border:1px solid rgba(190,155,255,.25);border-radius:22px;box-shadow:0 30px 100px #000b;padding:22px;color:#f7f1ff}
+.project-dialog-header,.project-result-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.project-dialog-header h2{margin:0;font-size:21px;color:#fff}
+.project-dialog-header p,.project-result-heading p{margin:6px 0 0;color:#b8aaca;font-size:13px}
+.project-close{border:1px solid #51416d;background:#2a2040;color:#fff;border-radius:10px;width:38px;height:38px;font-size:24px;cursor:pointer}
+.project-form{border:0;padding:20px 0 14px;background:none}
+.project-form label{display:block;font-size:13px;font-weight:650;margin-bottom:8px}
+.project-form textarea{display:block;width:100%;resize:vertical;min-height:100px;background:#0d091a;border:1px solid #51416d;border-radius:13px;padding:13px;color:#fff;font:inherit;outline:none}
+.project-form textarea:focus{border-color:#bd9cff;box-shadow:0 0 0 3px #a78bfa22}
+.project-form-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px}
+.project-form-actions span{font-size:12px;color:#b8aaca}
+.project-form-actions button,.project-downloads button{border:1px solid #c6a7ff;background:linear-gradient(120deg,#b994ff,#8964df);color:#160d28;border-radius:11px;padding:10px 15px;font-weight:700;cursor:pointer}
+.project-form-actions button:disabled,.project-downloads button:disabled{opacity:.5;cursor:wait}
+.project-result{border-top:1px solid #44345f;padding-top:18px}
+.project-result-heading h3{margin:0;color:#fff}
+.project-downloads{display:flex;gap:8px;flex-wrap:wrap}
+.project-downloads button{padding:9px 12px;font-size:12px}
+.project-downloads button+button{background:#33264d;color:#f4eaff;border-color:#73599c}
+.project-workspace{display:grid;grid-template-columns:190px minmax(0,1fr);gap:12px;margin-top:15px;min-height:430px}
+.project-workspace>aside{background:#120e21;border:1px solid #44345f;border-radius:12px;padding:12px;overflow:auto}
+.project-workspace>aside b{font-size:12px;color:#d8c9ef}
+#projectFileList{display:grid;gap:6px;margin-top:12px}
+.project-file{font-size:11px;color:#c9bce0;overflow-wrap:anywhere;padding:7px;border-radius:7px;background:#211934}
+.project-preview{min-width:0;display:flex;flex-direction:column;background:#fff;border-radius:12px;overflow:hidden;min-height:430px}
+.project-preview-label{background:#211934;color:#cfc0e7;font-size:10px;letter-spacing:1px;padding:9px 12px}
+#projectPreviewFrame{width:100%;flex:1;min-height:390px;border:0;background:#fff}
+@media(max-width:700px){.project-modal{padding:7px}.project-dialog{padding:15px;border-radius:16px;max-height:96vh}.project-workspace{grid-template-columns:1fr;min-height:0}.project-workspace>aside{max-height:110px}.project-preview{min-height:380px}.project-result-heading,.project-form-actions{flex-direction:column;align-items:stretch}.project-downloads{width:100%}.project-downloads button{flex:1}}
