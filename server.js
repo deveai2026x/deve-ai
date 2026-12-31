@@ -239,5 +239,54 @@ app.post("/api/generate-image", async (req, res) => {
   }
 });
 
+
+app.post("/api/generate-project", async (req, res) => {
+  try {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return res.status(500).json({ error: "GEMINI_API_KEY bulunamadı. Render ayarlarını kontrol et." });
+    const prompt = String(req.body.prompt || "").trim().slice(0, 5000);
+    if (!prompt) return res.status(400).json({ error: "Önce oluşturmak istediğin projeyi anlat." });
+
+    const system = [
+      "Sen Deve AI Project Builder'sın. Kullanıcının tarifinden gerçekten çalıştırılabilir web projeleri üret.",
+      "Yalnızca geçerli JSON döndür: {name:string, description:string, files:[{path:string, content:string}]}",
+      "Her projede eksiksiz bir index.html bulunmalı. HTML/CSS/JavaScript ile tarayıcıda çalışacak şekilde üret.",
+      "Görsel tasarım kaliteli, responsive ve erişilebilir olsun. Kullanıcının istediği etkileşimleri gerçekten kodla.",
+      "Birden fazla dosya kullanabilirsin; dosya yolları proje köküne göre olsun. Dosya içeriklerini tam ver, yer tutucu bırakma.",
+      "index.html dosyası diğer CSS ve JS dosyalarına göreli yollarla bağlanmalı. Harici kütüphane gerekiyorsa CDN kullan.",
+      "Backend, API anahtarı veya sunucu gerektiren özellikleri çalışıyormuş gibi gösterme; gerekirse demo/veri örneği kullan ve açıklamada belirt.",
+      "En fazla 15 dosya üret. Dosya içeriğinde Markdown kod çiti kullanma."
+    ].join(" ");
+    const body = {
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: "user", parts: [{ text: "Şu projeyi oluştur: " + prompt }] }],
+      generationConfig: { responseMimeType: "application/json", temperature: 0.25, maxOutputTokens: 8192 }
+    };
+    const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+    let data, lastError;
+    for (const model of models) {
+      try { data = await geminiRequest(model, body, apiKey); break; }
+      catch (error) { lastError = error; if (![404, 429, 503].includes(error.status)) throw error; }
+    }
+    if (!data) throw lastError || new Error("Model yanıt vermedi.");
+    const raw = data?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim() || "";
+    let project;
+    try { project = JSON.parse(raw.replace(/^\uFEFF/, "").replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "")); }
+    catch { return res.status(502).json({ error: "Proje çıktısı okunamadı. Daha kısa veya daha açık bir istekle tekrar dene." }); }
+    if (!project || !Array.isArray(project.files)) return res.status(502).json({ error: "Model geçerli bir proje dosya listesi döndürmedi." });
+    const files = project.files.slice(0, 15).map(file => {
+      const filePath = String(file.path || "").replace(/\\/g, "/").replace(/^\/+/, "");
+      if (!filePath || filePath.split("/").some(part => !part || part === "." || part === "..")) return null;
+      return { path: filePath, content: String(file.content || "") };
+    }).filter(Boolean);
+    if (!files.some(file => file.path.toLowerCase() === "index.html")) return res.status(502).json({ error: "Projede index.html bulunamadı. Lütfen tekrar oluştur." });
+    if (files.reduce((sum, file) => sum + file.content.length, 0) > 350000) return res.status(413).json({ error: "Proje çok büyük. Daha küçük bir proje iste." });
+    res.json({ name: String(project.name || "Deve AI Projesi").slice(0, 80), description: String(project.description || "").slice(0, 500), files });
+  } catch (error) {
+    console.error("Deve AI project generation error:", error.message);
+    res.status(error.status || 500).json({ error: error.status === 429 ? "Yapay zekâ kullanım kotası dolu. Biraz sonra tekrar dene." : (error.message || "Proje oluşturulamadı.") });
+  }
+});
+
 const port = Number(process.env.PORT || 3000);
 app.listen(port, () => console.log(`Deve AI hazır: http://localhost:${port}`));
