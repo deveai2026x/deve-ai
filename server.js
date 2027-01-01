@@ -219,9 +219,17 @@ app.post("/api/generate-project", async (req, res) => {
     }
     if (!data) throw lastError || new Error("Model yanıt vermedi.");
     const raw = data?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim() || "";
+    let clean = raw.trim();
+    if (clean.charCodeAt(0) === 0xFEFF) clean = clean.slice(1);
+    if (clean.startsWith("```")) {
+      const firstLine = clean.indexOf("\n");
+      clean = firstLine >= 0 ? clean.slice(firstLine + 1) : "";
+      const trimmed = clean.trimEnd();
+      if (trimmed.endsWith("```")) clean = trimmed.slice(0, -3);
+    }
     let parsed;
     try {
-      parsed = JSON.parse(raw.replace(/^\\uFEFF/, "").replace(/^\\s*```(?:json)?\\s*/i, "").replace(/\\s*```\\s*$/, ""));
+      parsed = JSON.parse(clean.trim());
     } catch {
       return res.status(502).json({ error: "Uygulama çıktısı okunamadı. Daha açık bir istekle tekrar dene." });
     }
