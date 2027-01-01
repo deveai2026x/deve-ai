@@ -20,7 +20,7 @@ export function buildProjectRequest({ prompt, type = "website" }) {
           "You are Deve AI Application Builder. Return ONLY valid JSON with shape {name:string,description:string,files:[{path:string,content:string}]}.",
           TYPE_GUIDANCE[type],
           "Produce a complete, runnable browser project. A root index.html is mandatory. Use plain HTML, CSS and JavaScript unless the request clearly benefits from a CDN library. Keep local file paths relative to the project root.",
-          "Use semantic accessible markup, responsive mobile-first layout, functional buttons and controls, and polished visual design. Implement the requested behavior rather than mock buttons.",
+          "Write the project name and description in Turkish unless the user requests another language. Use semantic accessible markup, responsive mobile-first layout, functional buttons and controls, and polished visual design. Implement the requested behavior rather than mock buttons.",
           "Do not invent a backend, account system, database, payment, external API integration, or server capability. If a feature requires a backend or secret, explain this limitation and provide a safe front-end demo instead.",
           "For games, make the game genuinely playable and include touch controls for mobile where relevant. Avoid placeholder screens.",
           "Maximum 20 files and 400000 total characters. Include all referenced local CSS and JavaScript files. Do not use Markdown fences or prose outside JSON."
