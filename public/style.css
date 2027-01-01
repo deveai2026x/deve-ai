@@ -143,3 +143,27 @@ footer{color:#817695}
 .copy-code-btn:hover{background:rgba(167,139,250,.25)}
 .code-block pre{margin:0;padding:12px;overflow:auto;max-width:100%;color:#e9e2f7;font:12px/1.6 Consolas,Monaco,monospace;white-space:pre}
 .code-block code{font:inherit}
+
+
+/* Deve AI outbound-message handoff */
+.header-actions{flex-wrap:wrap}
+.agent-open-btn{font-size:12px;padding:8px 11px}
+.agent-dialog{width:min(520px,calc(100vw - 28px));max-height:min(88vh,760px);overflow:auto;padding:22px;border:1px solid rgba(177,145,255,.28);border-radius:20px;background:linear-gradient(155deg,#21183a,#120e24);color:#f7f2ff;box-shadow:0 25px 90px #000a}
+.agent-dialog::backdrop{background:rgba(5,3,12,.72);backdrop-filter:blur(5px)}
+.agent-dialog-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.agent-dialog-head h2{margin:0;font-size:19px;color:#f4eaff}
+.agent-dialog-head p{margin:6px 0 16px;color:#b8adc9;font-size:12px}
+.agent-close{border:0;background:transparent;color:#cdb8f5;font-size:25px;cursor:pointer}
+.agent-form{display:grid;gap:8px;padding:0;border:0;background:none}
+.agent-form label{font-size:12px;color:#d9c9f4;font-weight:600;margin-top:5px}
+.agent-form label span{font-weight:400;color:#9589aa}
+.agent-form input,.agent-form select,.agent-form textarea{width:100%;min-width:0;border:1px solid rgba(177,145,255,.24);border-radius:11px;background:#0d091b;color:#fff;padding:11px;font:inherit;font-size:14px}
+.agent-form textarea{resize:vertical;min-height:110px}
+.agent-form input:focus,.agent-form select:focus,.agent-form textarea:focus{outline:2px solid rgba(167,139,250,.28);border-color:#ad8af4}
+.agent-disclaimer{margin:8px 0 2px;padding:10px;border-radius:10px;background:rgba(167,139,250,.1);color:#c9bddb;font-size:11px;line-height:1.5}
+.agent-status{min-height:16px;margin:0;color:#ffc6d4;font-size:12px}
+.agent-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:4px}
+.agent-actions button{border-radius:10px;padding:10px 14px;cursor:pointer;font:inherit;font-size:13px}
+.agent-secondary{border:1px solid rgba(177,145,255,.25);background:transparent;color:#e4d9f7}
+.agent-primary{border:1px solid #c6a5ff;background:linear-gradient(135deg,#c49aff,#9270e8);color:#160d28;font-weight:700}
+@media(max-width:520px){.agent-open-btn{font-size:10px;padding:7px}.agent-dialog{padding:17px}.header-actions{gap:6px}}
