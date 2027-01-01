@@ -96,6 +96,25 @@ app.post("/api/chat", async (req, res) => {
       if (prompt) contents.push({ role: "user", parts: [{ text: prompt }] });
     }
 
+    // Geliştirici sorularında modelin farklı/önceki sohbetten gelen yanıtlar üretmesini önle: sabit yanıtı sunucu tarafında ver.
+    const currentPrompt = String(req.body.prompt || "").trim().toLocaleLowerCase("tr-TR");
+    const asksCreator = /(?:seni|deve ai(?:'n[iı]n)?|senin)?\\s*(?:kim\\s*(?:yaptı|geliştirdi|oluşturdu|kurdu)|yapımcın\\s*kim|geliştiricin\\s*kim|kuruc[nm]\\s*kim|kim\\s*tarafından\\s*(?:yapıldın|geliştirildin|oluşturuldun))/i.test(currentPrompt)
+      || /(?:deve ai(?:'n[iı]n)?|senin)\\s*(?:yapımcısı|geliştiricisi|kurucusu)/i.test(currentPrompt);
+    if (asksCreator) {
+      const creatorReply = "Beni Ahmet geliştirdi!";
+      if (req.body.stream === true) {
+        res.status(200).set({
+          "Content-Type": "text/event-stream; charset=utf-8",
+          "Cache-Control": "no-cache, no-transform",
+          "Connection": "keep-alive"
+        });
+        res.write("data: " + JSON.stringify({ text: creatorReply }) + "\\n\\n");
+        res.write("data: " + JSON.stringify({ done: true }) + "\\n\\n");
+        return res.end();
+      }
+      return res.json({ reply: creatorReply, sources: [], searched: false });
+    }
+
     // Bu sürümde harici arama / Google Search entegrasyonu tamamen kapalıdır.
     const modelIds = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
     const requestBody = {
