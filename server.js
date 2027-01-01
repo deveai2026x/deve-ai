@@ -288,5 +288,44 @@ app.post("/api/generate-project", async (req, res) => {
   }
 });
 
+
+
+// Deve AI Bug Finder — mevcut sunucu tarafı Gemini anahtarını ve model istemcisini kullanır.
+const bugFinderHits = new Map();
+app.post("/api/bug-finder", async (req, res) => {
+  try {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return res.status(500).json({ error: "GEMINI_API_KEY bulunamadı. Render ayarlarını kontrol et." });
+    const code = String(req.body.code || "");
+    const language = String(req.body.language || "Belirtilmedi").slice(0, 80);
+    if (!code.trim()) return res.status(400).json({ error: "Kontrol edilecek kod boş olamaz." });
+    if (code.length > 30000) return res.status(413).json({ error: "Kod çok uzun. En fazla 30.000 karakter gönderebilirsin." });
+    const now = Date.now();
+    const key = req.ip || req.socket.remoteAddress || "unknown";
+    const recent = (bugFinderHits.get(key) || []).filter(time => now - time < 60000);
+    if (recent.length >= 8) return res.status(429).json({ error: "Çok fazla analiz isteği gönderdin. Bir dakika sonra tekrar dene." });
+    recent.push(now); bugFinderHits.set(key, recent);
+    const instruction = "Sen Deve AI Bug Finder'sın. Verilen kaynak kodunu dikkatle incele. Önce bulunan hataları ve nedenlerini Türkçe açıkla. Ardından düzeltilmiş kodun tamamını tek bir kod bloğunda ver. Birden fazla dosya gerekiyorsa bunu açıkça belirt ve kodu eksik bırakma. Kod çalıştırılmadıysa çalıştırılmış gibi iddia etme. Dil: " + language;
+    const body = {
+      systemInstruction: { parts: [{ text: instruction }] },
+      contents: [{ role: "user", parts: [{ text: "Şu kodu incele ve hatalarını düzelt:\n\n" + code }] }],
+      generationConfig: { maxOutputTokens: 8192 }
+    };
+    const models = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+    let data, lastError;
+    for (const model of models) {
+      try { data = await geminiRequest(model, body, apiKey); break; }
+      catch (error) { lastError = error; if (![404, 429, 503].includes(error.status)) throw error; }
+    }
+    if (!data) throw lastError || new Error("Model yanıt vermedi.");
+    const result = data?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim();
+    if (!result) return res.status(502).json({ error: "Model boş analiz döndürdü. Tekrar dene." });
+    res.json({ result });
+  } catch (error) {
+    console.error("Deve AI Bug Finder error:", error.message);
+    res.status(error.status || 500).json({ error: error.status === 429 ? "Yapay zekâ kullanım kotası dolu. Biraz sonra tekrar dene." : (error.message || "Kod analizi başarısız.") });
+  }
+});
+
 const port = Number(process.env.PORT || 3000);
 app.listen(port, () => console.log(`Deve AI hazır: http://localhost:${port}`));
