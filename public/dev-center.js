@@ -43,7 +43,7 @@ $("imageGenerate").addEventListener("click",async()=>{
  const b=$("imageGenerate");b.disabled=true;b.textContent="Görsel hazırlanıyor…";$("imageStatus").textContent="Deve AI görselini oluşturuyor…";$("imageResult").hidden=true;
  const fullPrompt=$("imageKind").value+"; "+$("imageRatio").value+" oranında. Görsel isteği: "+prompt;
  try{
-  const r=await fetch("/api/generate-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:fullPrompt})});
+  const r=await fetch("/api/generate-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:fullPrompt,aspectRatio:$("imageRatio").value})});
   const d=await r.json();if(!r.ok)throw Error(d.error||"Görsel oluşturulamadı.");
   if(!d.image||!d.image.startsWith("data:image/")||!d.image.includes(";base64,"))throw Error("Sunucudan geçerli bir görsel alınamadı.");
   $("generatedImage").src=d.image;$("imageCaption").textContent=d.caption||"Görsel hazır.";$("imageResult").hidden=false;$("imageStatus").textContent="Görsel başarıyla oluşturuldu.";
