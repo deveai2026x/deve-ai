@@ -16,3 +16,4 @@ jobs:
           node-version: 20
       - run: node --check server.js && node --check src/project-builder.js && node --check public/app-builder.js
       - run: npm test
+# Re-run the syntax and unit checks for the latest application-builder prompt.
