@@ -37,6 +37,23 @@ function previewFiles(files){
  return "<!doctype html>\n"+doc.documentElement.outerHTML;
 }
 $("websiteGenerate").addEventListener("click",async()=>{const prompt=$("websitePrompt").value.trim();if(!prompt){$("websiteStatus").textContent="Önce web sitesi tarifini yaz.";return}const b=$("websiteGenerate");b.disabled=true;b.textContent="Oluşturuluyor…";$("websiteStatus").textContent="Deve AI siteni hazırlıyor…";$("websiteResult").hidden=true;try{const r=await fetch("/api/generate-project",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});const d=await r.json();if(!r.ok)throw Error(d.error||"Site oluşturulamadı");project=d;$("websiteName").textContent=d.name;$("websiteDescription").textContent=d.description;$("websiteFiles").textContent="Dosyalar: "+d.files.map(f=>f.path).join(" · ");$("websitePreview").srcdoc=previewFiles(d.files);$("websiteResult").hidden=false;$("websiteStatus").textContent="Web sitesi hazır. Önizleyebilir ve indirebilirsin."}catch(e){$("websiteStatus").textContent="Hata: "+e.message}finally{b.disabled=false;b.textContent="Web sitesini oluştur ✨"}});
+$("imageGenerate").addEventListener("click",async()=>{
+ const prompt=$("imagePrompt").value.trim();
+ if(!prompt){$("imageStatus").textContent="Önce oluşturmak istediğin görseli tarif et.";return}
+ const b=$("imageGenerate");b.disabled=true;b.textContent="Görsel hazırlanıyor…";$("imageStatus").textContent="Deve AI görselini oluşturuyor…";$("imageResult").hidden=true;
+ const fullPrompt=$("imageKind").value+"; "+$("imageRatio").value+" oranında. Görsel isteği: "+prompt;
+ try{
+  const r=await fetch("/api/generate-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:fullPrompt})});
+  const d=await r.json();if(!r.ok)throw Error(d.error||"Görsel oluşturulamadı.");
+  if(!d.image||!/^data:image\\/(png|jpeg|webp);base64,/i.test(d.image))throw Error("Sunucudan geçerli bir görsel alınamadı.");
+  $("generatedImage").src=d.image;$("imageCaption").textContent=d.caption||"Görsel hazır.";$("imageResult").hidden=false;$("imageStatus").textContent="Görsel başarıyla oluşturuldu.";
+ }catch(e){$("imageStatus").textContent="Hata: "+e.message}
+ finally{b.disabled=false;b.textContent="Görsel oluştur ✨"}
+});
+$("imageDownload").addEventListener("click",()=>{
+ const src=$("generatedImage").src;if(!src.startsWith("data:image/"))return;
+ const a=document.createElement("a");a.href=src;a.download="deve-ai-gorsel.png";document.body.append(a);a.click();a.remove();
+});
 $("websiteHtml").addEventListener("click",()=>{if(!project)return;download(new Blob([previewFiles(project.files)],{type:"text/html;charset=utf-8"}),(project.name||"deve-ai-site").replace(/[^a-z0-9-_]/gi,"-")+".html")});
 $("websiteZip").addEventListener("click",async()=>{if(!project||!window.JSZip){$("websiteStatus").textContent="ZIP aracı yüklenemedi. Sayfayı yenileyip tekrar dene.";return}const zip=new JSZip();project.files.forEach(f=>zip.file(f.path,f.content));const blob=await zip.generateAsync({type:"blob"});download(blob,(project.name||"deve-ai-site").replace(/[^a-z0-9-_]/gi,"-")+".zip")});
 function download(blob,name){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1500)}
