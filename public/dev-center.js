@@ -45,7 +45,7 @@ $("imageGenerate").addEventListener("click",async()=>{
  try{
   const r=await fetch("/api/generate-image",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt:fullPrompt})});
   const d=await r.json();if(!r.ok)throw Error(d.error||"Görsel oluşturulamadı.");
-  if(!d.image||!/^data:image\\/(png|jpeg|webp);base64,/i.test(d.image))throw Error("Sunucudan geçerli bir görsel alınamadı.");
+  if(!d.image||!d.image.startsWith("data:image/")||!d.image.includes(";base64,"))throw Error("Sunucudan geçerli bir görsel alınamadı.");
   $("generatedImage").src=d.image;$("imageCaption").textContent=d.caption||"Görsel hazır.";$("imageResult").hidden=false;$("imageStatus").textContent="Görsel başarıyla oluşturuldu.";
  }catch(e){$("imageStatus").textContent="Hata: "+e.message}
  finally{b.disabled=false;b.textContent="Görsel oluştur ✨"}
