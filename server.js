@@ -170,6 +170,38 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
+
+app.post("/api/bug-finder", async (req, res) => {
+  try {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return res.status(500).json({ error: "GEMINI_API_KEY bulunamadı. Render Environment ayarlarını kontrol et." });
+    const code = String(req.body.code || "").slice(0, 30000);
+    const language = String(req.body.language || "JavaScript").slice(0, 40);
+    if (!code.trim()) return res.status(400).json({ error: "Önce kontrol edilecek kodu gir." });
+    const prompt = "Aşağıdaki " + language + " kodunu dikkatle incele. Sözdizimi, çalışma zamanı, mantık ve güvenlik hatalarını bul. Önce bulguları Türkçe açıkla; sonra tam düzeltilmiş kodu tek bir " + language + " kod bloğunda ver. Hata yoksa bunu açıkça söyle ve gereksiz değişiklik yapma.\n\nKOD:\n" + code;
+    let data, lastError;
+    for (const model of getModelChain()) {
+      try {
+        data = await geminiRequest(model, {
+          systemInstruction: { parts: [{ text: CODING_SYSTEM }] },
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { maxOutputTokens: 8192 }
+        }, apiKey);
+        break;
+      } catch (error) {
+        lastError = error;
+        if (![429, 503, 404].includes(error.status)) throw error;
+      }
+    }
+    if (!data) throw lastError || new Error("Model yanıt vermedi.");
+    const result = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
+    if (!result) return res.status(502).json({ error: "AI boş cevap döndürdü. Tekrar dene." });
+    res.json({ result });
+  } catch (err) {
+    res.status(err.status || 500).json({ error: err.message || "Kod analizi sırasında hata oluştu." });
+  }
+});
+
 app.post("/api/generate-image", async (req, res) => {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
