@@ -257,3 +257,7 @@ micBtn.addEventListener("click",()=>{
   speechBaseText=input.value.trim();interimText="";manuallyStopped=false;
   try{recognition.start();}catch(error){micStatus.textContent="Mikrofon başlatılamadı. Birkaç saniye sonra tekrar dene.";}
 });
+
+
+// Load the isolated workspace without changing the existing chat flow.
+import("/workspace.js").catch(error => console.error("Deve AI workspace failed to load:", error));
