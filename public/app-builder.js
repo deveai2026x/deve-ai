@@ -4,20 +4,24 @@
   const dialog = $("appBuilderDialog");
   if (!dialog) return;
   let currentProject = null;
-  const open = $("appBuilderOpen");
-  open.addEventListener("click", () => dialog.showModal());
+  $("appBuilderOpen").addEventListener("click", () => dialog.showModal());
   $("appBuilderClose").addEventListener("click", () => dialog.close());
 
+  function normalizeLocalPath(value) {
+    return value.startsWith("./") ? value.slice(2) : value;
+  }
+  function isExternal(value) {
+    return value.startsWith("http://") || value.startsWith("https://") || value.startsWith("//") || value.startsWith("data:");
+  }
   function buildPreview(files) {
     const entry = files.find(file => file.path.toLowerCase() === "index.html");
     if (!entry) throw new Error("Projede index.html bulunamadı.");
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(entry.content, "text/html");
-    const byPath = new Map(files.map(file => [file.path.replace(/^\\.\\//, ""), file.content]));
+    const doc = new DOMParser().parseFromString(entry.content, "text/html");
+    const byPath = new Map(files.map(file => [normalizeLocalPath(file.path), file.content]));
     for (const link of [...doc.querySelectorAll('link[rel~="stylesheet"][href]')]) {
       const href = link.getAttribute("href") || "";
-      const local = byPath.get(href.replace(/^\\.\\//, ""));
-      if (local !== undefined && !/^(https?:)?\\/\\//i.test(href)) {
+      const local = byPath.get(normalizeLocalPath(href));
+      if (local !== undefined && !isExternal(href)) {
         const style = doc.createElement("style");
         style.textContent = local;
         link.replaceWith(style);
@@ -25,14 +29,14 @@
     }
     for (const script of [...doc.querySelectorAll("script[src]")]) {
       const src = script.getAttribute("src") || "";
-      const local = byPath.get(src.replace(/^\\.\\//, ""));
-      if (local !== undefined && !/^(https?:)?\\/\\//i.test(src)) {
+      const local = byPath.get(normalizeLocalPath(src));
+      if (local !== undefined && !isExternal(src)) {
         const inline = doc.createElement("script");
         inline.textContent = local;
         script.replaceWith(inline);
       }
     }
-    return "<!doctype html>\\n" + doc.documentElement.outerHTML;
+    return "<!doctype html>\n" + doc.documentElement.outerHTML;
   }
 
   function safeFileName(name, extension) {
