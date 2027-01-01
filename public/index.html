@@ -22,8 +22,25 @@
 <main class="app">
 <header>
   <div class="brand"><img class="logo" src="/camel-icon-v2.webp" alt="Deve AI logosu"><div><h1>Deve AI</h1><p>v2.0 beta · Yapay zekâ asistanı</p></div></div>
-  <div class="header-actions"><button id="mobileHistoryBtn" class="icon-btn" title="Sohbet geçmişi">☰</button><span class="status">● Çevrimiçi hazır</span></div>
+  <div class="header-actions"><button id="agentOpenBtn" class="tool-btn agent-open-btn" type="button">✉ Gönderim asistanı</button><button id="mobileHistoryBtn" class="icon-btn" title="Sohbet geçmişi">☰</button><span class="status">● Çevrimiçi hazır</span></div>
 </header>
+<dialog id="agentDialog" class="agent-dialog" aria-labelledby="agentTitle">
+  <div class="agent-dialog-head"><div><h2 id="agentTitle">Deve AI Gönderim Asistanı</h2><p>Mesajını hazırla, kontrol et ve ilgili uygulamada aç.</p></div><button id="agentCloseBtn" type="button" class="agent-close" aria-label="Kapat">×</button></div>
+  <form id="agentForm" class="agent-form">
+    <label for="agentChannel">Gönderim kanalı</label>
+    <select id="agentChannel"><option value="whatsapp">WhatsApp</option><option value="email">E-posta</option></select>
+    <label for="agentRecipient">Alıcı <span id="agentRecipientHint">Telefon numarası (ülke koduyla)</span></label>
+    <input id="agentRecipient" required autocomplete="off" placeholder="905xxxxxxxxx">
+    <div id="agentSubjectWrap" hidden><label for="agentSubject">Konu</label><input id="agentSubject" maxlength="160" placeholder="E-posta konusu"></div>
+    <label for="agentMessage">Mesaj</label>
+    <textarea id="agentMessage" required maxlength="5000" rows="5" placeholder="Göndermek istediğin mesajı yaz..."></textarea>
+    <label for="agentMode">Gönderim hazırlama</label>
+    <select id="agentMode"><option value="safe">Güvenli — açmadan önce tekrar onayla</option><option value="fast">Hızlı — doğrudan uygulamada taslağı aç</option></select>
+    <p class="agent-disclaimer">Deve AI mesajı kendi başına göndermez. WhatsApp veya e-posta açılır; son gönderme işlemini sen yaparsın.</p>
+    <p id="agentStatus" class="agent-status" role="status" aria-live="polite"></p>
+    <div class="agent-actions"><button id="agentCancelBtn" type="button" class="agent-secondary">Vazgeç</button><button id="agentSubmitBtn" type="submit" class="agent-primary">WhatsApp'ta aç</button></div>
+  </form>
+</dialog>
 <section id="welcome"><span class="camel-wrap"><img class="camel" src="/camel-icon-v2.webp" alt="Deve AI piksel deve logosu"><svg class="santa-hat" viewBox="0 0 1254 1254" aria-hidden="true" focusable="false"><path d="M170 194V178H186V154H202V138H226V122H250V106H282V90H314V74H346V82H370V98H394V122H410V154H426V186H442V202H426V210H394V202H362V194H330V186H298V194H266V202H234V210H202V202H186V194Z" fill="#301407"/><path d="M178 186H194V162H210V146H234V130H258V114H290V98H322V82H346V90H362V106H386V130H402V162H418V194H402V194H378V186H346V178H314V186H282V194H250V202H218V194H194V186Z" fill="#d21612"/><path d="M226 146L250 130H274V114H306V98H338V114L314 130H290V146H266V162H242Z" fill="#ee2a1e"/><path d="M354 98L370 106L386 130V154L402 178V194H378V178L362 162V138L346 122Z" fill="#a50f0d"/><path d="M154 178H170V170H194V178H218V186H242V194H266V202H290V210H314V218H338V210H362V202H386V194H410V202H426V218H410V226H386V218H362V226H338V234H314V226H290V218H266V210H242V202H218V194H194V186H170V194H154Z" fill="#301407"/><path d="M162 178H178V170H194V178H218V186H242V194H266V202H290V210H314V218H338V210H362V202H386V194H402V210H386V218H362V226H338V234H322V226H298V218H274V210H250V202H226V194H202V186H178V194H162Z" fill="#f5f5ee"/><path d="M218 186H242V194H266V202H290V210H314V218H338V210H362V202H386V210H362V218H338V226H314V226H290V218H266V210H242V202H218V194Z" fill="#bebeb8"/><path d="M426 186H442V178H466V186H482V202H490V226H482V242H466V250H442V242H426V226H418V202H426Z" fill="#301407"/><path d="M434 194H450V186H466L474 202V226L466 234L450 242L434 234L426 218L434 210Z" fill="#f5f5ee"/><path d="M442 194H458V202H442Z" fill="#fff"/><path d="M458 210H474V226H458Z" fill="#bebeb8"/></svg></span><h2>Selam, Ben Deve AI</h2><p class="new-year">Hoş Geldiniz 2027!</p><p>Seninle sohbet edebilir ve sorularını yanıtlayabilirim.</p>
 <div class="examples"><button data-prompt="Kendini tanıtır mısın?">Kendini tanıt</button><button data-prompt="Bana uzay hakkında ilginç bir bilgi ver.">İlginç bilgi</button><button data-prompt="Bana kısa bir fıkra anlat.">Fıkra anlat</button></div></section>
 <section id="messages" aria-live="polite"></section>
@@ -37,4 +54,5 @@
 </main>
 </div>
 <script src="app.js"></script>
+<script type="module" src="message-agent.js"></script>
 </body></html>
