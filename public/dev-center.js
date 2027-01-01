@@ -8,7 +8,10 @@ const STORE="deve-ai-workspace-v1";
 function readProjects(){try{const v=JSON.parse(localStorage.getItem(STORE)||"[]");return Array.isArray(v)?v:[]}catch{return []}}
 function setTab(name){document.querySelectorAll("[data-dev-tab]").forEach(b=>b.classList.toggle("active",b.dataset.devTab===name));document.querySelectorAll(".dev-tab-panel").forEach(p=>p.classList.toggle("active",p.id==="dev-"+name+"-panel"))}
 document.querySelectorAll("[data-dev-tab]").forEach(b=>b.addEventListener("click",()=>setTab(b.dataset.devTab)));
-open.addEventListener("click",()=>dialog.showModal());$("devCenterClose").addEventListener("click",()=>dialog.close());
+open.addEventListener("click",()=>dialog.showModal());
+const composerImageGenerateBtn=$("composerImageGenerateBtn");
+if(composerImageGenerateBtn)composerImageGenerateBtn.addEventListener("click",()=>{dialog.showModal();setTab("images");$("imagePrompt").focus()});
+$("devCenterClose").addEventListener("click",()=>dialog.close());
 $("devPreview").addEventListener("click",()=>{$("devPreviewFrame").srcdoc=$("devCode").value||"<!doctype html><html><body></body></html>"});
 $("devSave").addEventListener("click",()=>{const items=readProjects();items.unshift({name:$("devProjectName").value.trim().slice(0,60)||"Adsız proje",code:$("devCode").value,updated:Date.now()});try{localStorage.setItem(STORE,JSON.stringify(items.slice(0,30)));renderSaved();}catch{$("devSavedList").textContent="Kaydedilemedi: tarayıcı depolama alanı dolu."}});
 function renderSaved(){const list=$("devSavedList");list.replaceChildren();readProjects().forEach((p,i)=>{const b=document.createElement("button");b.type="button";b.textContent="Aç: "+p.name;b.addEventListener("click",()=>{$("devProjectName").value=p.name;$("devCode").value=p.code;$("devPreviewFrame").srcdoc=p.code});list.append(b)})}
