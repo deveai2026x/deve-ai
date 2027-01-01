@@ -3,6 +3,7 @@ import dotenv from "dotenv";
 import path from "path";
 import { fileURLToPath } from "url";
 import { getModelChain, buildChatRequest } from "./src/ai-service.js";
+import { buildProjectRequest, normalizeProject } from "./src/project-builder.js";
 
 dotenv.config();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -194,6 +195,43 @@ app.post("/api/generate-image", async (req, res) => {
     });
   } catch (err) {
     res.status(err.status || 500).json({ error: err.message || "Görsel oluşturulurken hata oluştu." });
+  }
+});
+
+
+app.post("/api/generate-project", async (req, res) => {
+  try {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return res.status(500).json({ error: "GEMINI_API_KEY bulunamadı. Render Environment ayarlarını kontrol et." });
+    const prompt = String(req.body?.prompt || "").trim();
+    const type = String(req.body?.type || "website");
+    if (!prompt) return res.status(400).json({ error: "Önce oluşturmak istediğin uygulamayı tarif et." });
+    if (prompt.length > 5000) return res.status(413).json({ error: "İstek en fazla 5.000 karakter olabilir." });
+    let data, lastError;
+    for (const model of getModelChain()) {
+      try {
+        data = await geminiRequest(model, buildProjectRequest({ prompt, type }), apiKey);
+        break;
+      } catch (error) {
+        lastError = error;
+        if (![404, 429, 503].includes(error.status)) throw error;
+      }
+    }
+    if (!data) throw lastError || new Error("Model yanıt vermedi.");
+    const raw = data?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim() || "";
+    let parsed;
+    try {
+      parsed = JSON.parse(raw.replace(/^\\uFEFF/, "").replace(/^\\s*```(?:json)?\\s*/i, "").replace(/\\s*```\\s*$/, ""));
+    } catch {
+      return res.status(502).json({ error: "Uygulama çıktısı okunamadı. Daha açık bir istekle tekrar dene." });
+    }
+    const project = normalizeProject(parsed);
+    return res.json(project);
+  } catch (error) {
+    console.error("Project generation error:", { status: error.status, message: error.message });
+    return res.status(error.status || 500).json({
+      error: error.status === 429 ? "Yapay zekâ kullanım kotası dolu. Daha sonra tekrar dene." : (error.message || "Uygulama oluşturulamadı.")
+    });
   }
 });
 
