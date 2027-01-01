@@ -170,36 +170,6 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
-app.post("/api/generate-image", async (req, res) => {
-  try {
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) return res.status(500).json({ error: "GEMINI_API_KEY bulunamadı. Render ayarlarını kontrol et." });
-    const prompt = String(req.body.prompt || "").trim().slice(0, 2000);
-    if (!prompt) return res.status(400).json({ error: "Önce nasıl bir görsel istediğini yaz." });
-    const allowedRatios = new Set(["1:1", "16:9", "9:16", "4:3"]);
-    const aspectRatio = allowedRatios.has(req.body.aspectRatio) ? req.body.aspectRatio : "1:1";
-
-    const data = await geminiRequest("gemini-3.1-flash-image", {
-      contents: [{ role: "user", parts: [{ text: "Create an image based on this request. Return the image, with a brief Turkish caption if useful: " + prompt }] }],
-      generationConfig: { responseModalities: ["TEXT", "IMAGE"], imageConfig: { aspectRatio } }
-    }, apiKey);
-
-    const parts = data?.candidates?.[0]?.content?.parts || [];
-    const imagePart = parts.find(p => p.inlineData?.data);
-    if (!imagePart) {
-      const reason = parts.map(p => p.text || "").join(" ").trim();
-      return res.status(502).json({ error: reason || "Görsel oluşturulamadı. Biraz sonra tekrar dene." });
-    }
-    res.json({
-      image: "data:" + (imagePart.inlineData.mimeType || "image/png") + ";base64," + imagePart.inlineData.data,
-      caption: parts.map(p => p.text || "").join(" ").trim()
-    });
-  } catch (err) {
-    res.status(err.status || 500).json({ error: err.message || "Görsel oluşturulurken hata oluştu." });
-  }
-});
-
-
 app.post("/api/bug-finder", async (req, res) => {
   try {
     const apiKey = process.env.GEMINI_API_KEY;
