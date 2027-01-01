@@ -197,5 +197,71 @@ app.post("/api/generate-image", async (req, res) => {
   }
 });
 
+
+app.post("/api/bug-finder", async (req, res) => {
+  try {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return res.status(500).json({ error: "GEMINI_API_KEY bulunamadı." });
+    const code = String(req.body.code || "");
+    const language = String(req.body.language || "Belirtilmedi").slice(0, 80);
+    if (!code.trim()) return res.status(400).json({ error: "Kontrol edilecek kod boş olamaz." });
+    if (code.length > 30000) return res.status(413).json({ error: "Kod en fazla 30.000 karakter olabilir." });
+    const body = {
+      systemInstruction: { parts: [{ text: "Sen Deve AI Bug Finder'sın. Kodu dikkatle analiz et. Türkçe olarak hataları, nedenlerini ve güvenli düzeltmeleri açıkla. Sonunda düzeltilmiş kodun tamamını tek bir kod bloğunda ver. Kod çalıştırılmadıysa çalıştırılmış gibi iddia et. Dil: " + language }] },
+      contents: [{ role: "user", parts: [{ text: "Şu kodu incele ve düzelt:\n\n" + code }] }],
+      generationConfig: { maxOutputTokens: 8192 }
+    };
+    let data, lastError;
+    for (const model of getModelChain()) {
+      try { data = await geminiRequest(model, body, apiKey); break; }
+      catch (error) { lastError = error; if (![404, 429, 503].includes(error.status)) throw error; }
+    }
+    if (!data) throw lastError || new Error("Model yanıt vermedi.");
+    const result = data?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim();
+    if (!result) return res.status(502).json({ error: "Model boş analiz döndürdü." });
+    res.json({ result });
+  } catch (error) {
+    console.error("Bug Finder error:", error.message);
+    res.status(error.status || 500).json({ error: error.status === 429 ? "Yapay zekâ kullanım kotası dolu. Daha sonra tekrar dene." : (error.message || "Kod analiz edilemedi.") });
+  }
+});
+
+app.post("/api/generate-project", async (req, res) => {
+  try {
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) return res.status(500).json({ error: "GEMINI_API_KEY bulunamadı." });
+    const prompt = String(req.body.prompt || "").trim().slice(0, 5000);
+    if (!prompt) return res.status(400).json({ error: "Önce web sitesi isteğini yaz." });
+    const body = {
+      systemInstruction: { parts: [{ text: "Sen Deve AI Web Site Builder'sın. Yalnızca geçerli JSON döndür: {name:string,description:string,files:[{path:string,content:string}]}. Çalışan, responsive ve erişilebilir bir web sitesi üret. Tam bir index.html dosyası zorunludur. Dosya yolları köke göreli olsun. En fazla 12 dosya üret. Kod blokları veya Markdown kullanma. Backend veya API gerektiren şeyleri çalışıyormuş gibi gösterme." }] },
+      contents: [{ role: "user", parts: [{ text: "Şu web sitesini oluştur: " + prompt }] }],
+      generationConfig: { responseMimeType: "application/json", temperature: 0.25, maxOutputTokens: 8192 }
+    };
+    let data, lastError;
+    for (const model of getModelChain()) {
+      try { data = await geminiRequest(model, body, apiKey); break; }
+      catch (error) { lastError = error; if (![404, 429, 503].includes(error.status)) throw error; }
+    }
+    if (!data) throw lastError || new Error("Model yanıt vermedi.");
+    const raw = data?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim() || "";
+    let project;
+    try { project = JSON.parse(raw.replace(/^\uFEFF/, "").replace(/^\s*```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "")); }
+    catch { return res.status(502).json({ error: "Web sitesi çıktısı okunamadı. Daha açık bir istekle tekrar dene." }); }
+    if (!project || !Array.isArray(project.files)) return res.status(502).json({ error: "Geçerli proje dosyaları alınamadı." });
+    const files = project.files.slice(0, 12).map(file => {
+      const filePath = String(file.path || "").replace(/\\/g, "/").replace(/^\/+/, "");
+      if (!filePath || filePath.split("/").some(part => !part || part === "." || part === "..")) return null;
+      return { path: filePath, content: String(file.content || "") };
+    }).filter(Boolean);
+    if (!files.some(file => file.path.toLowerCase() === "index.html")) return res.status(502).json({ error: "Projede index.html bulunamadı." });
+    if (files.reduce((sum, file) => sum + file.content.length, 0) > 300000) return res.status(413).json({ error: "Proje çok büyük. Daha küçük bir site iste." });
+    res.json({ name: String(project.name || "Deve AI Sitesi").slice(0, 80), description: String(project.description || "").slice(0, 500), files });
+  } catch (error) {
+    console.error("Website generation error:", error.message);
+    res.status(error.status || 500).json({ error: error.status === 429 ? "Yapay zekâ kullanım kotası dolu. Daha sonra tekrar dene." : (error.message || "Web sitesi oluşturulamadı.") });
+  }
+});
+
+
 const port = Number(process.env.PORT || 3000);
 app.listen(port, () => console.log(`Deve AI hazır: http://localhost:${port}`));
