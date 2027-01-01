@@ -98,8 +98,11 @@ app.post("/api/chat", async (req, res) => {
 
     // Geliştirici sorularında modelin farklı/önceki sohbetten gelen yanıtlar üretmesini önle: sabit yanıtı sunucu tarafında ver.
     const currentPrompt = String(req.body.prompt || "").trim().toLocaleLowerCase("tr-TR");
-    const asksCreator = /(?:seni|deve ai(?:'n[iı]n)?|senin)?\\s*(?:kim\\s*(?:yaptı|geliştirdi|oluşturdu|kurdu)|yapımcın\\s*kim|geliştiricin\\s*kim|kuruc[nm]\\s*kim|kim\\s*tarafından\\s*(?:yapıldın|geliştirildin|oluşturuldun))/i.test(currentPrompt)
-      || /(?:deve ai(?:'n[iı]n)?|senin)\\s*(?:yapımcısı|geliştiricisi|kurucusu)/i.test(currentPrompt);
+    const asksCreator = (
+      /\\b(?:yapımcı|geliştirici|kurucu|sahip)\\w*\\b/.test(currentPrompt)
+      && /deve\\s*ai|\\bsen(?:i|in)?\\b|\\byapay\\s*zeka\\b/.test(currentPrompt)
+    ) || /\\b(?:seni|deve\\s*ai(?:'?(?:yi|yı|nin|nın|nin|nın))?)\\s+kim\\s+(?:yaptı|geliştirdi|oluşturdu|kurdu)\\b/.test(currentPrompt)
+      || /\\bkim\\s+(?:yaptı|geliştirdi|oluşturdu|kurdu)\\b/.test(currentPrompt);
     if (asksCreator) {
       const creatorReply = "Beni Ahmet geliştirdi!";
       if (req.body.stream === true) {
