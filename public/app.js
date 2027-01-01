@@ -257,3 +257,46 @@ micBtn.addEventListener("click",()=>{
   speechBaseText=input.value.trim();interimText="";manuallyStopped=false;
   try{recognition.start();}catch(error){micStatus.textContent="Mikrofon başlatılamadı. Birkaç saniye sonra tekrar dene.";}
 });
+
+
+// PWA installation: show the native Android/Chrome install prompt when available.
+let deferredInstallPrompt=null;
+const installAppBtn=document.getElementById("installAppBtn");
+const installHelpDialog=document.getElementById("installHelpDialog");
+const installHelpClose=document.getElementById("installHelpClose");
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>{
+    navigator.serviceWorker.register("/sw.js").catch(error=>{
+      console.warn("Deve AI service worker registration failed:",error);
+    });
+  });
+}
+window.addEventListener("beforeinstallprompt",event=>{
+  event.preventDefault();
+  deferredInstallPrompt=event;
+  if(installAppBtn)installAppBtn.textContent="📲 Deve AI'yi yükle";
+});
+window.addEventListener("appinstalled",()=>{
+  deferredInstallPrompt=null;
+  if(installAppBtn){
+    installAppBtn.textContent="✓ Deve AI yüklendi";
+    installAppBtn.disabled=true;
+  }
+});
+if(installAppBtn){
+  installAppBtn.addEventListener("click",async()=>{
+    if(deferredInstallPrompt){
+      deferredInstallPrompt.prompt();
+      const choice=await deferredInstallPrompt.userChoice;
+      if(choice?.outcome==="accepted")installAppBtn.textContent="Yükleniyor…";
+      deferredInstallPrompt=null;
+      return;
+    }
+    if(installHelpDialog?.showModal)installHelpDialog.showModal();
+    else alert("Android'de Chrome menüsünden 'Uygulamayı yükle' veya 'Ana ekrana ekle' seçeneğini kullan. iPhone'da Safari > Paylaş > Ana Ekrana Ekle.");
+  });
+}
+installHelpClose?.addEventListener("click",()=>installHelpDialog.close());
+installHelpDialog?.addEventListener("click",event=>{
+  if(event.target===installHelpDialog)installHelpDialog.close();
+});
