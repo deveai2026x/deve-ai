@@ -4,7 +4,7 @@ on:
   push:
     branches: [deve-ai-2.0]
   pull_request:
-    branches: [main]
+    branches: [main, deve-ai-yedek-2026-12-31]
 
 jobs:
   test:
