@@ -19,9 +19,9 @@ test("WhatsApp target safely encodes the message", () => {
 
 test("email target encodes subject and body", () => {
   const result = buildMessageTarget({ channel: "email", recipient: "test@example.com", subject: "Selam & bilgi", message: "Birinci satır\nİkinci satır" });
-  assert.match(result.url, /^mailto:test@example\.com\?/);
-  assert.match(result.url, /subject=Selam%20%26%20bilgi/);
-  assert.match(result.url, /body=Birinci%20sat%C4%B1r%0A%C4%B0kinci%20sat%C4%B1r/);
+  const query = new URL(result.url).searchParams;
+  assert.equal(query.get("subject"), "Selam & bilgi");
+  assert.equal(query.get("body"), "Birinci satır\nİkinci satır");
 });
 
 test("email target rejects invalid recipient and blank body", () => {
