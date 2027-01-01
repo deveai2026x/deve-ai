@@ -171,14 +171,50 @@ app.post("/api/chat", async (req, res) => {
 });
 
 
+// Per-process protection for the public AI analysis endpoint.
+const bugFinderRequests = new Map();
+const BUG_FINDER_WINDOW_MS = 60_000;
+const BUG_FINDER_MAX_REQUESTS = 8;
+function allowBugFinderRequest(req) {
+  const now = Date.now();
+  const key = req.ip || req.socket.remoteAddress || "unknown";
+  const recent = (bugFinderRequests.get(key) || []).filter(time => now - time < BUG_FINDER_WINDOW_MS);
+  if (recent.length >= BUG_FINDER_MAX_REQUESTS) {
+    bugFinderRequests.set(key, recent);
+    return false;
+  }
+  recent.push(now);
+  bugFinderRequests.set(key, recent);
+  if (bugFinderRequests.size > 2000) {
+    for (const [ip, times] of bugFinderRequests) {
+      if (!times.some(time => now - time < BUG_FINDER_WINDOW_MS)) bugFinderRequests.delete(ip);
+    }
+  }
+  return true;
+}
+
 app.post("/api/bug-finder", async (req, res) => {
+  if (!allowBugFinderRequest(req)) {
+    res.set("Retry-After", "60");
+    return res.status(429).json({ error: "Çok fazla kod analizi isteği gönderildi. Lütfen bir dakika sonra tekrar dene." });
+  }
   try {
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) return res.status(500).json({ error: "GEMINI_API_KEY bulunamadı. Render Environment ayarlarını kontrol et." });
-    const code = String(req.body.code || "").slice(0, 30000);
-    const language = String(req.body.language || "JavaScript").slice(0, 40);
-    if (!code.trim()) return res.status(400).json({ error: "Önce kontrol edilecek kodu gir." });
-    const prompt = "Aşağıdaki " + language + " kodunu dikkatle incele. Sözdizimi, çalışma zamanı, mantık ve güvenlik hatalarını bul. Önce bulguları Türkçe açıkla; sonra tam düzeltilmiş kodu tek bir " + language + " kod bloğunda ver. Hata yoksa bunu açıkça söyle ve gereksiz değişiklik yapma.\n\nKOD:\n" + code;
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+      return res.status(400).json({ error: "Geçerli bir JSON isteği gönder." });
+    }
+    if (typeof req.body.code !== "string" || !req.body.code.trim()) {
+      return res.status(400).json({ error: "Önce kontrol edilecek kodu gir." });
+    }
+    if (req.body.code.length > 30000) {
+      return res.status(413).json({ error: "Kod en fazla 30.000 karakter olabilir." });
+    }
+    const allowedLanguages = new Set(["HTML/CSS/JavaScript", "JavaScript", "TypeScript", "Python", "Java", "C#", "SQL", "Diğer"]);
+    const requestedLanguage = typeof req.body.language === "string" ? req.body.language : "JavaScript";
+    const language = allowedLanguages.has(requestedLanguage) ? requestedLanguage : "JavaScript";
+    const code = req.body.code;
+    const prompt = "Aşağıdaki " + language + " kodunu dikkatle incele. Sözdizimi, çalışma zamanı, mantık ve güvenlik hatalarını bul. Önce bulguları Türkçe açıkla; sonra tam düzeltilmiş sürümü yalnızca TEK bir kod bloğunda ver. Kod bloğunun dışında başka kod bloğu kullanma. Hata yoksa bunu açıkça söyle ve gereksiz değişiklik yapma.\n\nKOD:\n" + code;
     let data, lastError;
     for (const model of getModelChain()) {
       try {
@@ -194,11 +230,11 @@ app.post("/api/bug-finder", async (req, res) => {
       }
     }
     if (!data) throw lastError || new Error("Model yanıt vermedi.");
-    const result = data?.candidates?.[0]?.content?.parts?.map(p => p.text || "").join("").trim();
+    const result = data?.candidates?.[0]?.content?.parts?.map(part => part.text || "").join("").trim();
     if (!result) return res.status(502).json({ error: "AI boş cevap döndürdü. Tekrar dene." });
     res.json({ result });
-  } catch (err) {
-    res.status(err.status || 500).json({ error: err.message || "Kod analizi sırasında hata oluştu." });
+  } catch (error) {
+    res.status(error.status || 500).json({ error: error.message || "Kod analizi sırasında hata oluştu." });
   }
 });
 
