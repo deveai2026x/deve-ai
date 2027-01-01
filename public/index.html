@@ -30,7 +30,7 @@
 <section id="messages" aria-live="polite"></section>
 <form id="chatForm">
   <div id="imagePreview" class="image-preview" hidden><img id="previewImg" alt="Yüklenecek görsel"><div><b>Görsel hazır</b><button id="removeImageBtn" type="button">Kaldır ✕</button></div></div>
-  <div class="composer-tools"><label class="tool-btn" for="imageInput" title="Görsel ekle">＋ <span>Görsel ekle</span></label><input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden><button id="micBtn" class="tool-btn mic-btn" type="button" title="Konuşarak yaz" aria-pressed="false">🎙️ <span>Konuşarak yaz</span></button><span id="micStatus" class="mic-status" aria-live="polite"></span><button id="codingModeBtn" class="tool-btn coding-mode-btn" type="button" aria-pressed="false" title="Kodlama modunu aç veya kapat">⌘ <span>Kodlama modu</span></button><span id="codingModeStatus" class="mic-status" aria-live="polite"></span><button id="projectBuilderBtn" class="tool-btn project-builder-btn" type="button" title="Tek komutla proje oluştur">✦ <span>Proje oluştur</span></button></div>
+  <div class="composer-tools"><label class="tool-btn" for="imageInput" title="Görsel ekle">＋ <span>Görsel ekle</span></label><input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp" hidden><button id="micBtn" class="tool-btn mic-btn" type="button" title="Konuşarak yaz" aria-pressed="false">🎙️ <span>Konuşarak yaz</span></button><span id="micStatus" class="mic-status" aria-live="polite"></span><button id="codingModeBtn" class="tool-btn coding-mode-btn" type="button" aria-pressed="false" title="Kodlama modunu aç veya kapat">⌘ <span>Kodlama modu</span></button><span id="codingModeStatus" class="mic-status" aria-live="polite"></span><button id="projectBuilderBtn" class="tool-btn project-builder-btn" type="button" title="Yapay zekâyla web sitesi oluştur">🌐 <span>AI Web Sitesi</span></button></div>
   <div class="input-row"><input id="chatInput" autocomplete="off" maxlength="4000" placeholder="Deve AI'a mesaj yaz..."><button id="sendBtn" type="submit">➤</button></div>
 </form>
 <footer>Yanıtlar Gemini yapay zekâ modeliyle oluşturulur. Sohbetler bu cihazda saklanır.</footer>
@@ -40,7 +40,7 @@
 <div id="projectBuilderModal" class="project-modal" hidden>
   <section class="project-dialog" role="dialog" aria-modal="true" aria-labelledby="projectBuilderTitle">
     <header class="project-dialog-header">
-      <div><h2 id="projectBuilderTitle">✦ Deve AI Project Builder</h2><p>Tek komutla çalışan web projesi oluştur.</p></div>
+      <div><h2 id="projectBuilderTitle">🌐 Deve AI Web Sitesi Oluşturucu</h2><p>Ne istediğini yaz; çalışan web siteni oluştur, önizle ve indir.</p></div>
       <button id="projectBuilderClose" class="project-close" type="button" aria-label="Kapat">×</button>
     </header>
     <form id="projectBuilderForm" class="project-form">
