@@ -1,8 +1,8 @@
 export function normalizeWhatsAppPhone(value) {
-  let phone = String(value ?? "").trim().replace(/[\\s().-]/g, "");
+  let phone = String(value ?? "").trim().replace(/[\s().-]/g, "");
   if (phone.startsWith("00")) phone = phone.slice(2);
   if (phone.startsWith("+")) phone = phone.slice(1);
-  if (!/^[1-9]\\d{7,14}$/.test(phone)) {
+  if (!/^[1-9]\d{7,14}$/.test(phone)) {
     throw new Error("Telefon numarasını ülke koduyla, yalnızca rakam olarak gir. Örnek: 905xxxxxxxxx");
   }
   return phone;
@@ -19,7 +19,7 @@ export function buildMessageTarget({ channel, recipient, message, subject = "" }
   }
   if (channel === "email") {
     const email = String(recipient ?? "").trim();
-    if (email.length > 254 || !/^[^\\s@<>]+@[^\\s@<>]+\\.[^\\s@<>]+$/.test(email)) {
+    if (email.length > 254 || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(email)) {
       throw new Error("Geçerli bir e-posta adresi gir.");
     }
     const params = new URLSearchParams();
@@ -30,7 +30,7 @@ export function buildMessageTarget({ channel, recipient, message, subject = "" }
   throw new Error("Desteklenmeyen gönderim kanalı.");
 }
 
-const dialog = document.getElementById("agentDialog");
+const dialog = typeof document !== "undefined" ? document.getElementById("agentDialog") : null;
 if (dialog) {
   const openBtn = document.getElementById("agentOpenBtn");
   const closeBtn = document.getElementById("agentCloseBtn");
@@ -77,10 +77,10 @@ if (dialog) {
         subject: subject.value
       });
       if (mode.value === "safe") {
-        const preview = "Alıcı: " + recipient.value.trim() + "\\nKanal: " + target.label +
-          (channel.value === "email" && subject.value.trim() ? "\\nKonu: " + subject.value.trim() : "") +
-          "\\n\\nMesaj:\\n" + message.value.trim() +
-          "\\n\\nTaslağı uygulamada açalım mı? Son gönderme işlemini sen yapacaksın.";
+        const preview = "Alıcı: " + recipient.value.trim() + "\nKanal: " + target.label +
+          (channel.value === "email" && subject.value.trim() ? "\nKonu: " + subject.value.trim() : "") +
+          "\n\nMesaj:\n" + message.value.trim() +
+          "\n\nTaslağı uygulamada açalım mı? Son gönderme işlemini sen yapacaksın.";
         if (!window.confirm(preview)) return;
       }
       const link = document.createElement("a");
@@ -91,7 +91,6 @@ if (dialog) {
       document.body.append(link);
       link.click();
       link.remove();
-      status.textContent = "Taslak " + target.label + " içinde açılıyor. Göndermeden önce alıcıyı ve mesajı kontrol et.";
       closeDialog();
     } catch (error) {
       status.textContent = error.message || "Mesaj hazırlanamadı.";
