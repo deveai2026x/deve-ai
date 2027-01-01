@@ -167,3 +167,21 @@ footer{color:#817695}
 .agent-secondary{border:1px solid rgba(177,145,255,.25);background:transparent;color:#e4d9f7}
 .agent-primary{border:1px solid #c6a5ff;background:linear-gradient(135deg,#c49aff,#9270e8);color:#160d28;font-weight:700}
 @media(max-width:520px){.agent-open-btn{font-size:10px;padding:7px}.agent-dialog{padding:17px}.header-actions{gap:6px}}
+
+/* Deve AI development center */
+.dev-center-open{white-space:nowrap}
+.dev-center-dialog{width:min(1000px,calc(100vw - 24px));height:min(850px,calc(100dvh - 24px));max-width:none;max-height:none;margin:auto;padding:20px;border:1px solid rgba(177,145,255,.3);border-radius:20px;background:linear-gradient(155deg,#21183a,#120e24);color:#f7f2ff;box-shadow:0 25px 90px #000a;overflow:auto}
+.dev-center-dialog::backdrop{background:#05030cbb;backdrop-filter:blur(5px)}
+.dev-center-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.dev-center-head h2{margin:0}.dev-center-head p{color:#b8adc9;margin:6px 0 14px;font-size:13px}
+.dev-center-tabs{display:flex;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--zy-border);padding-bottom:12px;margin-bottom:14px}
+.dev-center-tabs button,.dev-center-dialog button{border:1px solid rgba(177,145,255,.25);border-radius:10px;padding:9px 12px;background:rgba(151,116,216,.12);color:#eee4ff;cursor:pointer}
+.dev-center-tabs button.active,.dev-center-dialog button:hover{background:linear-gradient(120deg,#7753b8,#573b91);color:white}
+.dev-tab-panel{display:none;gap:10px}.dev-tab-panel.active{display:grid}
+.dev-tab-panel textarea,.dev-tab-panel input,.dev-tab-panel select{width:100%;min-width:0;background:#0d091b;color:#fff;border:1px solid rgba(177,145,255,.24);border-radius:10px;padding:11px;font:13px/1.5 Consolas,monospace}
+#devCode{min-height:230px;resize:vertical}#bugCode{min-height:190px;resize:vertical}#websitePrompt{min-height:110px;resize:vertical}
+.dev-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.dev-toolbar input{flex:1!important}
+#devPreviewFrame,#websitePreview{width:100%;height:300px;background:white;border:1px solid var(--zy-border);border-radius:10px}
+#bugResult{white-space:pre-wrap;overflow:auto;max-height:330px;background:#0d091b;border:1px solid var(--zy-border);padding:12px;border-radius:10px;color:#e9e2f7;font:12px/1.6 Consolas,monospace}
+.dev-saved-list,#websiteFiles{display:flex;gap:7px;flex-wrap:wrap;color:#b8adc9;font-size:12px}
+#websiteResult{display:grid;gap:9px}#websiteResult[hidden]{display:none}
+@media(max-width:600px){.dev-center-dialog{padding:13px}.dev-center-dialog .dev-toolbar{align-items:stretch}.dev-center-dialog .dev-toolbar button{flex:1}#devPreviewFrame,#websitePreview{height:240px}}
